@@ -1590,6 +1590,13 @@ void main() {
       verifyNever(() => core.getConfig(any()));
       expect(yaml, 'proxies: []\n');
       expect(built.existsSync(), isFalse);
+
+      final previewPath = await scoped
+          .read(setupActionProvider.notifier)
+          .previewProfilePath(profile.id);
+      expect(previewPath, built.path);
+      expect(built.existsSync(), isTrue);
+      built.deleteSync();
     });
 
     test(

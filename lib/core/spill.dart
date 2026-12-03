@@ -77,13 +77,19 @@ Map<String, Object?> _readSpilledResponse((String, CoreMethod?) request) {
 }
 
 Future<String> readSpilledText(String path) async {
+  return compute(_readSpilledText, await spilledTextPath(path));
+}
+
+/// Hands back a spilled text file without reading it, for a reader that can
+/// open the path itself.
+Future<String> spilledTextPath(String path) async {
   if (!await _isSpilled(path)) {
     throw CoreMethodException(
       code: 'spill_error',
       message: 'Core wrote a file outside its spill directory: $path',
     );
   }
-  return compute(_readSpilledText, path);
+  return path;
 }
 
 String _readSpilledText(String path) {

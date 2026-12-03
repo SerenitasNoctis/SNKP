@@ -74,6 +74,15 @@ class Requests extends _$Requests with AutoDisposeNotifierMixin {
       return;
     }
     this.value = state.append(value);
+    ref.read(requestCountProvider.notifier).value = state.length;
+  }
+
+  void clear() {
+    if (!ref.mounted) {
+      return;
+    }
+    this.value = FixedList(maxRequestsLength);
+    ref.read(requestCountProvider.notifier).value = 0;
   }
 
   void updateTraffic(Map<String, RequestTraffic> traffic) {
@@ -114,6 +123,15 @@ class DnsQueries extends _$DnsQueries with AutoDisposeNotifierMixin {
       return;
     }
     this.value = state.append(value);
+    ref.read(dnsQueryCountProvider.notifier).value = state.length;
+  }
+
+  void clear() {
+    if (!ref.mounted) {
+      return;
+    }
+    this.value = FixedList(maxDnsQueriesLength);
+    ref.read(dnsQueryCountProvider.notifier).value = 0;
   }
 }
 

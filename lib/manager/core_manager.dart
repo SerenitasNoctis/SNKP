@@ -178,7 +178,6 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   void onRequest(TrackerInfo trackerInfo) {
-    ref.read(requestCountProvider.notifier).update((count) => count + 1);
     if (ref.read(appVisibleProvider)) {
       ref.read(requestsProvider.notifier).addRequest(trackerInfo);
     }
@@ -195,7 +194,6 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   void onDns(DnsQuery dnsQuery) {
-    ref.read(dnsQueryCountProvider.notifier).update((count) => count + 1);
     if (ref.read(appVisibleProvider)) {
       ref.read(dnsQueriesProvider.notifier).addQuery(dnsQuery);
     }

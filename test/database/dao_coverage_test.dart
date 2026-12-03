@@ -931,6 +931,64 @@ void main() {
   );
 
   test(
+    'a compatible restore keeps the order the backup recorded',
+    () async {
+      const profile = Profile(id: 1, autoUpdateDuration: Duration.zero);
+      const originalRule = Rule(
+        id: 41,
+        profileId: 1,
+        content: 'first.example',
+        ruleTarget: 'DIRECT',
+        order: 'a0',
+      );
+      const originalGroup = ProxyGroup(
+        id: 42,
+        profileId: 1,
+        name: 'First',
+        type: GroupType.Selector,
+        order: 'a0',
+      );
+      await database.restore(
+        [profile],
+        const [],
+        [originalRule],
+        const [],
+        [originalGroup],
+        isOverride: true,
+      );
+
+      const backupRule = Rule(
+        id: 41,
+        profileId: 1,
+        content: 'second.example',
+        ruleTarget: 'REJECT',
+        order: 'z9',
+      );
+      const backupGroup = ProxyGroup(
+        id: 42,
+        profileId: 1,
+        name: 'Second',
+        type: GroupType.Selector,
+        order: 'z9',
+      );
+      await database.restore(
+        [profile],
+        const [],
+        [backupRule],
+        const [],
+        [backupGroup],
+      );
+
+      final rule = await database.select(database.rules).getSingle();
+      expect(rule.content, 'second.example');
+      expect(rule.order, 'z9');
+      final group = await database.select(database.proxyGroups).getSingle();
+      expect(group.name, 'Second');
+      expect(group.order, 'z9');
+    },
+  );
+
+  test(
     'a groups-only backup does not clear the rules of other profiles',
     () async {
       const profile = Profile(id: 1, autoUpdateDuration: Duration.zero);

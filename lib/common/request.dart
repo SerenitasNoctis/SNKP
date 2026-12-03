@@ -173,28 +173,36 @@ class Request {
     }
   }
 
-  Future<Response<Uint8List>> getFileResponseForUrl(String url) async {
+  Future<Response<T>> _responseForUrl<T>(
+    String url,
+    ResponseType responseType,
+    String label,
+  ) async {
     try {
-      return await _download<Uint8List>(url, ResponseType.bytes);
-    } catch (e) {
+      return await _download<T>(url, responseType);
+    } catch (error) {
       commonPrint.log(
-        'getFileResponseForUrl error ${compactError(e)}',
+        '$label error ${compactError(error)}',
         logLevel: LogLevel.warning,
       );
       rethrow;
     }
   }
 
-  Future<Response<String>> getTextResponseForUrl(String url) async {
-    try {
-      return await _download<String>(url, ResponseType.plain);
-    } catch (e) {
-      commonPrint.log(
-        'getTextResponseForUrl error ${compactError(e)}',
-        logLevel: LogLevel.warning,
-      );
-      rethrow;
-    }
+  Future<Response<Uint8List>> getFileResponseForUrl(String url) {
+    return _responseForUrl<Uint8List>(
+      url,
+      ResponseType.bytes,
+      'getFileResponseForUrl',
+    );
+  }
+
+  Future<Response<String>> getTextResponseForUrl(String url) {
+    return _responseForUrl<String>(
+      url,
+      ResponseType.plain,
+      'getTextResponseForUrl',
+    );
   }
 
   /// Streams a release archive to [path]; the download deadline bounds idle

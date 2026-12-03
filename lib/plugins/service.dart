@@ -22,11 +22,28 @@ Map<String, Object?> _decodeResponseOf((Uint8List, CoreMethod) request) {
   return withResultModel(method, Map<String, Object?>.from(decoded as Map));
 }
 
+CoreMethodCall _decodeCall(Uint8List data) {
+  return CoreMethodCall.fromJson(
+    Map<String, Object?>.from(_decodeUtf8Json(data) as Map),
+  );
+}
+
+List<CoreEvent> _decodeServiceEvents(Uint8List data) {
+  return coreEventsFromData(_decodeCall(data).arguments);
+}
+
+Future<List<CoreEvent>> _decodeServiceEventsAsync(Uint8List data) async {
+  if (data.length < isolateDecodeThreshold) {
+    return _decodeServiceEvents(data);
+  }
+  return compute(_decodeServiceEvents, data);
+}
+
 Future<Map<String, Object?>> _decodeResponse(
   Uint8List data,
   CoreMethod method,
 ) async {
-  if (data.length < 51200) {
+  if (data.length < isolateDecodeThreshold) {
     return _decodeResponseOf((data, method));
   }
   return compute(_decodeResponseOf, (data, method));
@@ -48,6 +65,7 @@ class Service {
 
   int _commandRevision = 0;
   bool _startRequested = false;
+  Future<void> _eventQueue = Future<void>.value();
 
   factory Service() {
     _instance ??= Service._internal();
@@ -59,17 +77,10 @@ class Service {
     methodChannel.setMethodCallHandler((call) async {
       switch (call.method) {
         case 'event':
-          final methodCall = CoreMethodCall.fromJson(
-            Map<String, Object?>.from(
-              _decodeUtf8Json(call.arguments as Uint8List) as Map,
-            ),
+          _eventQueue = _eventQueue.then(
+            (_) => _handleServiceEvent(call.arguments as Uint8List),
           );
-          for (final event in coreEventsFromData(methodCall.arguments)) {
-            _dispatch(
-              'Core event ${event.type.name}',
-              (listener) => listener.onServiceEvent(event),
-            );
-          }
+          await _eventQueue;
           break;
         case 'stopped':
           // A report stamped before the newest command no longer describes it.
@@ -111,6 +122,22 @@ class Service {
       CoreMethodResponse.fromJson(await _decodeResponse(data, call.method)),
       method: call.method,
     );
+  }
+
+  Future<void> _handleServiceEvent(Uint8List data) async {
+    try {
+      for (final event in await _decodeServiceEventsAsync(data)) {
+        _dispatch(
+          'Core event ${event.type.name}',
+          (listener) => listener.onServiceEvent(event),
+        );
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Unable to decode Android Core event: $error',
+        logLevel: LogLevel.error,
+      );
+    }
   }
 
   void _dispatch(String label, void Function(ServiceListener) deliver) {

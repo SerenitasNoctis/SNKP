@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/profile.dart';
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/action.dart';
@@ -13,11 +16,23 @@ class PreviewProfileView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return EditorPage(
       title: profile.realLabel,
-      load: () async => CodeForgeDocument.fromText(
-        await ref
+      load: () async {
+        final path = await ref
             .read(setupActionProvider.notifier)
-            .getProfileWithId(profile.id),
-      ),
+            .previewProfilePath(profile.id);
+        if (path == null) {
+          return CodeForgeDocument.fromText('');
+        }
+        try {
+          return await openEditorFile(path);
+        } finally {
+          try {
+            await File(path).safeDelete();
+          } on FileSystemException {
+            // A Core running elevated may still own its spill file.
+          }
+        }
+      },
     );
   }
 }

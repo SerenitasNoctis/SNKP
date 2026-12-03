@@ -3,6 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,10 +63,26 @@ class _RequestsViewState extends ConsumerState<RequestsView>
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
+    final capLabel = ref.watch(
+      requestsProvider.select(
+        (state) => state.length >= maxRequestsLength
+            ? '${state.length}/$maxRequestsLength'
+            : null,
+      ),
+    );
     return CommonScaffold(
-      title: PageLabel.requests.label,
+      title: capLabel == null
+          ? PageLabel.requests.label
+          : '${PageLabel.requests.label} ($capLabel)',
       searchState: AppBarSearchState(onSearch: _listController.search),
       onKeywordsUpdate: _listController.updateKeywords,
+      iconActions: [
+        IconButtonData(
+          glyph: AppGlyphs.clearAll,
+          tooltip: appLocalizations.delete,
+          onPressed: () => ref.read(requestsProvider.notifier).clear(),
+        ),
+      ],
       body: ValueListenableBuilder<TrackerInfosState>(
         valueListenable: _listController,
         builder: (context, state, _) {

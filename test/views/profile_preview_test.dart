@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/profile.dart';
 import 'package:fl_clash/pages/editor.dart';
@@ -8,17 +11,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/app_paths.dart';
 import '../helpers/test_app.dart';
-import '../plugins/code_forge/support.dart' show initEditorNative;
+import '../plugins/code_forge/support.dart' show initEditorNative, settle;
 
 class _StubSetupAction extends SetupAction {
   static String yaml = '';
   static final requested = <int>[];
 
   @override
-  Future<String> getProfileWithId(int profileId) async {
+  Future<String?> previewProfilePath(int profileId) async {
     requested.add(profileId);
-    return yaml;
+    final path = await appPath.tempFilePath;
+    await File(path).writeAsString(yaml);
+    return path;
   }
 }
 
@@ -32,7 +38,10 @@ void main() {
     await initEditorNative();
   });
 
-  setUp(() {
+  setUp(() async {
+    final home = Directory.systemTemp.createTempSync('preview');
+    addTearDown(() => home.deleteSync(recursive: true));
+    await useAppPaths(home);
     _StubSetupAction.yaml = 'mixed-port: 7890';
     _StubSetupAction.requested.clear();
     container = ProviderContainer(
@@ -41,12 +50,6 @@ void main() {
     addTearDown(container.dispose);
     globalState.container = container;
   });
-
-  // The editor blinks its caret forever, so `pumpAndSettle` never returns.
-  Future<void> settle(WidgetTester tester) async {
-    await tester.pump();
-    await tester.pump();
-  }
 
   Future<void> pumpPreview(WidgetTester tester, Profile profile) async {
     await tester.pumpWidget(

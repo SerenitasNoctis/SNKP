@@ -1,5 +1,7 @@
 part of '../action.dart';
 
+typedef ProfileUpdateFailure = ({Profile profile, Object error});
+
 @Riverpod(keepAlive: true)
 class ProfilesAction extends _$ProfilesAction {
   final _updating = <int>{};
@@ -44,22 +46,20 @@ class ProfilesAction extends _$ProfilesAction {
   }
 
   Future<void> autoUpdateProfiles() async {
-    for (final id in [
-      for (final profile in ref.read(profilesProvider)) profile.id,
-    ]) {
-      final profile = ref.read(profilesProvider).getProfile(id);
-      if (profile == null || !profile.autoUpdate) continue;
-      final isNotNeedUpdate = profile.lastUpdateDate
-          ?.add(profile.autoUpdateDuration)
-          .isBeforeNow;
-      if (isNotNeedUpdate == false || profile.type != ProfileType.url) {
-        continue;
-      }
-      try {
-        await updateProfile(profile);
-      } catch (e) {
-        commonPrint.log(compactError(e), logLevel: LogLevel.warning);
-      }
+    final failures = await updateUrlProfiles(
+      ref.read(profilesProvider),
+      shouldUpdate: (profile) {
+        final isDue = profile.lastUpdateDate
+            ?.add(profile.autoUpdateDuration)
+            .isBeforeNow;
+        return profile.autoUpdate && isDue == true;
+      },
+    );
+    for (final (:profile, :error) in failures) {
+      commonPrint.log(
+        'Unable to auto update ${profile.realLabel}: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
     }
   }
 
@@ -129,14 +129,44 @@ class ProfilesAction extends _$ProfilesAction {
     );
   }
 
-  Future<void> updateProfiles() async {
-    for (final id in [
-      for (final profile in ref.read(profilesProvider)) profile.id,
-    ]) {
-      final profile = ref.read(profilesProvider).getProfile(id);
-      if (profile == null || profile.type != ProfileType.url) continue;
-      await updateProfile(profile, showLoading: true);
+  /// Updates every URL profile [shouldUpdate] accepts. Failures are returned
+  /// with their profile so the caller can report them.
+  Future<List<ProfileUpdateFailure>> updateUrlProfiles(
+    Iterable<Profile> profiles, {
+    bool Function(Profile profile)? shouldUpdate,
+    bool showLoading = false,
+    bool concurrent = false,
+  }) async {
+    final failures = <ProfileUpdateFailure>[];
+    final targets = [
+      for (final profile in profiles)
+        if (profile.type == ProfileType.url &&
+            (shouldUpdate?.call(profile) ?? true))
+          profile,
+    ];
+    Future<void> update(Profile profile) async {
+      try {
+        await updateProfile(profile, showLoading: showLoading);
+      } catch (error) {
+        failures.add((profile: profile, error: error));
+      }
     }
+
+    if (concurrent) {
+      await Future.wait(targets.map(update));
+    } else {
+      for (final profile in targets) {
+        await update(profile);
+      }
+    }
+    return failures;
+  }
+
+  Future<void> updateProfiles() async {
+    await updateUrlProfiles(
+      ref.read(profilesProvider),
+      showLoading: true,
+    );
   }
 
   Future<void> updateProfile(

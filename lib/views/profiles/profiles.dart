@@ -47,25 +47,25 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
       return;
     }
     _isUpdating = true;
-    final appLocalizations = context.appLocalizations;
-    final profilesAction = ref.read(profilesActionProvider.notifier);
-    final List<UpdatingMessage> messages = [];
-    final updateProfiles = profiles.map<Future>((profile) async {
-      if (profile.type != ProfileType.url) return;
-      try {
-        await profilesAction.updateProfile(profile, showLoading: true);
-      } catch (e) {
-        messages.add(
+    try {
+      final appLocalizations = context.appLocalizations;
+      final failures = await ref
+          .read(profilesActionProvider.notifier)
+          .updateUrlProfiles(
+            profiles,
+            showLoading: true,
+            concurrent: true,
+          );
+      dialogs.showFailures([
+        for (final (:profile, :error) in failures)
           UpdatingMessage(
             label: profile.realLabel,
-            message: userFacingErrorMessage(e, appLocalizations),
+            message: userFacingErrorMessage(error, appLocalizations),
           ),
-        );
-      }
-    });
-    await Future.wait(updateProfiles);
-    dialogs.showFailures(messages);
-    _isUpdating = false;
+      ]);
+    } finally {
+      _isUpdating = false;
+    }
   }
 
   List<IconButtonData> _buildActions(List<Profile> profiles) {

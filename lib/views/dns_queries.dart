@@ -122,11 +122,25 @@ class _DnsQueriesViewState extends ConsumerState<DnsQueriesView>
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
+    final capLabel = ref.watch(
+      dnsQueriesProvider.select(
+        (state) => state.length >= maxDnsQueriesLength
+            ? '${state.length}/$maxDnsQueriesLength'
+            : null,
+      ),
+    );
     return CommonScaffold(
-      title: PageLabel.dns.label,
+      title: capLabel == null
+          ? PageLabel.dns.label
+          : '${PageLabel.dns.label} ($capLabel)',
       searchState: AppBarSearchState(onSearch: _listController.search),
       onKeywordsUpdate: _listController.updateKeywords,
       iconActions: [
+        IconButtonData(
+          glyph: AppGlyphs.clearAll,
+          tooltip: appLocalizations.delete,
+          onPressed: () => ref.read(dnsQueriesProvider.notifier).clear(),
+        ),
         IconButtonData(
           glyph: AppGlyphs.broom,
           tooltip: appLocalizations.clearDnsCache,

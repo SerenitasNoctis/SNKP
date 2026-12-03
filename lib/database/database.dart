@@ -127,6 +127,46 @@ class Database extends _$Database {
     return {for (final row in tableInfo) row.read<String>('name')};
   }
 
+  Future<int> _countRowsOfProfiles(
+    String table,
+    Set<int> profileIds,
+  ) async {
+    if (profileIds.isEmpty) {
+      return 0;
+    }
+    final columns = await _columnsOf(table);
+    if (!columns.contains('profile_id')) {
+      return 0;
+    }
+    final placeholders = List.filled(profileIds.length, '?').join(', ');
+    final rows = await customSelect(
+      'SELECT COUNT(*) AS count FROM $table '
+      'WHERE profile_id IN ($placeholders)',
+      variables: [for (final id in profileIds) Variable<int>(id)],
+    ).get();
+    return rows.first.read<int>('count');
+  }
+
+  /// The v17 redesign leaves custom-overwrite profiles without the groups,
+  /// rules and dialers they used to keep. Nothing can be offered before the
+  /// upgrade runs, so the loss is at least recorded.
+  Future<void> _warnDroppedCustomOverwrite(Set<int> profileIds) async {
+    final ruleLinks = await _countRowsOfProfiles(
+      'profile_rule_mapping',
+      profileIds,
+    );
+    final groups = await _countRowsOfProfiles('proxy_groups', profileIds);
+    final dialers = await _countRowsOfProfiles('proxy_dialers', profileIds);
+    if (ruleLinks == 0 && groups == 0 && dialers == 0) {
+      return;
+    }
+    commonPrint.log(
+      'Schema upgrade drops $ruleLinks rule links, $groups proxy groups and '
+      '$dialers dialers kept by custom-overwrite profiles',
+      logLevel: LogLevel.warning,
+    );
+  }
+
   /// Drift rewinds user_version on downgrade but keeps the tables it added.
   Future<bool> _createTableIfMissing(Migrator m, TableInfo table) async {
     if ((await _columnsOf(table.actualTableName)).isNotEmpty) {
@@ -165,6 +205,17 @@ class Database extends _$Database {
     final columns = await _columnsOf(customProxies.actualTableName);
     if (!columns.contains('profile_id')) {
       return;
+    }
+    final dropped = (await customSelect(
+      'SELECT COUNT(*) AS count FROM ${customProxies.actualTableName} '
+      'WHERE profile_id IS NOT NULL',
+    ).get()).first.read<int>('count');
+    if (dropped > 0) {
+      commonPrint.log(
+        'Schema upgrade drops $dropped custom proxies kept by '
+        'custom-overwrite profiles',
+        logLevel: LogLevel.warning,
+      );
     }
     await customStatement(
       'DELETE FROM ${customProxies.actualTableName} '
@@ -302,6 +353,7 @@ class Database extends _$Database {
     if ((await _columnsOf('profile_rule_mapping')).isEmpty) {
       return;
     }
+    await _warnDroppedCustomOverwrite(customOverwrites);
     final profileIds = {
       for (final row in await customSelect('SELECT id FROM profiles').get())
         row.read<int>('id'),
@@ -428,6 +480,22 @@ class Database extends _$Database {
     await transaction(() async {
       // Backups taken while foreign keys were off may carry orphaned rows.
       await customStatement('PRAGMA defer_foreign_keys = ON');
+      final existingRuleIds = isOverride
+          ? const <int>{}
+          : {
+              for (final row in await (selectOnly(this.rules)
+                    ..addColumns([this.rules.id]))
+                  .get())
+                row.read(this.rules.id)!,
+            };
+      final existingGroupIds = isOverride
+          ? const <int>{}
+          : {
+              for (final row in await (selectOnly(this.proxyGroups)
+                    ..addColumns([this.proxyGroups.id]))
+                  .get())
+                row.read(this.proxyGroups.id)!,
+            };
       await batch((b) {
         if (isOverride) {
           profilesDao.setAllWithBatch(b, profiles);
@@ -445,8 +513,13 @@ class Database extends _$Database {
           profiles.map((item) => item.toCompanion()),
         );
         scriptsDao.putAllWithBatch(b, scripts);
-        rulesDao.putAllWithBatch(b, rules, disabledRules);
-        proxyGroupsDao.putAllWithBatch(b, proxyGroups);
+        rulesDao.mergeAllWithBatch(
+          b,
+          rules,
+          disabledRules,
+          existingRuleIds,
+        );
+        proxyGroupsDao.mergeAllWithBatch(b, proxyGroups, existingGroupIds);
         customProxiesDao.putAllWithBatch(b, customProxies);
         clashProvidersDao.putAllWithBatch(b, clashProviders);
         proxyDialersDao.putAllWithBatch(b, proxyDialers);

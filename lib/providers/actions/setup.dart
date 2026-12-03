@@ -654,7 +654,9 @@ class SetupAction extends _$SetupAction {
     return (proxies: proxies, rules: ruleProviders);
   }
 
-  Future<String> getProfileWithId(int profileId) async {
+  Future<({SetupBase? base, String yaml})?> _profilePreview(
+    int profileId,
+  ) async {
     try {
       final setupState = await ref.read(setupStateProvider(profileId).future);
       final patchClashConfig = ref.read(patchClashConfigProvider);
@@ -662,14 +664,37 @@ class SetupAction extends _$SetupAction {
         setupState: setupState,
         patchConfig: patchClashConfig,
       );
-      return switch (res.base) {
-        final base? => await _core.buildProfile(base),
-        null => res.yaml,
-      };
+      return (base: res.base, yaml: res.yaml);
     } catch (e) {
       dialogs.showNotifier(e.toString(), level: MessageLevel.error);
     }
-    return '';
+    return null;
+  }
+
+  Future<String> getProfileWithId(int profileId) async {
+    final preview = await _profilePreview(profileId);
+    if (preview == null) {
+      return '';
+    }
+    return switch (preview.base) {
+      final base? => await _core.buildProfile(base),
+      null => preview.yaml,
+    };
+  }
+
+  /// A file holding the preview, opened from disk so the editor does not take
+  /// a second copy of a large YAML as a Dart string. The caller owns it.
+  Future<String?> previewProfilePath(int profileId) async {
+    final preview = await _profilePreview(profileId);
+    if (preview == null) {
+      return null;
+    }
+    if (preview.base case final base?) {
+      return _core.buildProfileFile(base);
+    }
+    final path = await appPath.tempFilePath;
+    await File(path).writeAsString(preview.yaml);
+    return path;
   }
 
   PatchClashConfig _effectivePatchConfig(PatchClashConfig patchConfig) {

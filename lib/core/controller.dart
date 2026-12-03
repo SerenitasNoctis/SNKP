@@ -360,6 +360,12 @@ class CoreController {
     return readSpilledText(await _interface.buildProfile(base));
   }
 
+  /// The file the Core wrote the merged profile to, left for the caller to
+  /// open (and delete) instead of reading the whole YAML into a Dart string.
+  Future<String> buildProfileFile(SetupBase base) async {
+    return spilledTextPath(await _interface.buildProfile(base));
+  }
+
   Future<({ProfileBase base, String path})> getProfileBase(int id) async {
     final path = await appPath.getProfilePath(id.toString());
     final base = await _interface.getProfileBase(path);

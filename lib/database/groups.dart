@@ -166,6 +166,39 @@ class ProxyGroupsDao extends DatabaseAccessor<Database>
     });
   }
 
+  /// Merges [proxyGroups] into the database without re-keying the order of the
+  /// rows it already has; only groups without one (a legacy backup) get a key.
+  void mergeAllWithBatch(
+    Batch batch,
+    Iterable<ProxyGroup> proxyGroups,
+    Set<int> existingIds,
+  ) {
+    final missingOrders = proxyGroups
+        .where((group) => group.order == null)
+        .length;
+    final keys = indexing.generateNKeys(missingOrders);
+    var keyIndex = 0;
+    final inserted = <ProxyGroup>[];
+    final retained = <ProxyGroup>[];
+    for (final group in proxyGroups) {
+      final ordered = group.order == null
+          ? group.copyWith(order: keys[keyIndex++])
+          : group;
+      (existingIds.contains(group.id) ? retained : inserted).add(ordered);
+    }
+    batch.insertAllOnConflictUpdate(
+      this.proxyGroups,
+      inserted.map((item) => item.toCompanion()),
+    );
+    for (final group in retained) {
+      batch.update(
+        this.proxyGroups,
+        group.toCompanion(),
+        where: (t) => t.id.equals(group.id),
+      );
+    }
+  }
+
   void putAllWithBatch(Batch batch, Iterable<ProxyGroup> proxyGroups) {
     final keys = indexing.generateNKeys(proxyGroups.length);
     batch.insertAllOnConflictUpdate(

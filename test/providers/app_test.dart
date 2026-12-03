@@ -325,6 +325,39 @@ void main() {
       );
     });
 
+    test('Requests.clear empties the feed and its count', () {
+      final notifier = container.read(requestsProvider.notifier);
+      notifier.addRequest(
+        TrackerInfo(
+          id: '1',
+          start: DateTime.utc(2026),
+          metadata: const Metadata(network: 'tcp', host: 'example.com'),
+          chains: const ['Proxy'],
+          rule: 'DOMAIN',
+          rulePayload: 'example.com',
+        ),
+      );
+      expect(container.read(requestCountProvider), 1);
+
+      notifier.clear();
+
+      expect(container.read(requestsProvider).length, 0);
+      expect(container.read(requestCountProvider), 0);
+    });
+
+    test('DnsQueries.clear empties the feed and its count', () {
+      final notifier = container.read(dnsQueriesProvider.notifier);
+      notifier.addQuery(
+        DnsQuery(domain: 'example.com', type: 'A', time: DateTime.utc(2026)),
+      );
+      expect(container.read(dnsQueryCountProvider), 1);
+
+      notifier.clear();
+
+      expect(container.read(dnsQueriesProvider).length, 0);
+      expect(container.read(dnsQueryCountProvider), 0);
+    });
+
     test('Traffics.addTraffic reaches listeners and clear resets', () {
       container.read(trafficsProvider.notifier).value = FixedList(3);
       var notifications = 0;

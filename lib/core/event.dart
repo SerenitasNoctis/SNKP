@@ -62,10 +62,25 @@ abstract mixin class CoreEventListener {
 }
 
 class CoreEventManager {
+  static const _bulkEventTypes = {
+    CoreEventType.log,
+    CoreEventType.request,
+    CoreEventType.requestTraffic,
+    CoreEventType.dns,
+  };
+
   final _controller = StreamController<CoreEvent>();
+
+  int _pending = 0;
+  int _dropped = 0;
+
+  int get droppedEvents => _dropped;
 
   CoreEventManager._() {
     _controller.stream.listen((event) {
+      if (_pending > 0) {
+        _pending--;
+      }
       for (final CoreEventListener listener in List.of(_listeners)) {
         try {
           switch (event.type) {
@@ -171,6 +186,18 @@ class CoreEventManager {
   }
 
   void sendEvent(CoreEvent event) {
+    if (_pending >= maxQueuedCoreEvents &&
+        _bulkEventTypes.contains(event.type)) {
+      _dropped++;
+      if (_dropped == 1 || _dropped % 10000 == 0) {
+        commonPrint.log(
+          'Dropped $_dropped Core events: the UI queue is full',
+          logLevel: LogLevel.warning,
+        );
+      }
+      return;
+    }
+    _pending++;
     _controller.add(event);
   }
 

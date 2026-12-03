@@ -265,6 +265,43 @@ class RulesDao extends DatabaseAccessor<Database> with _$RulesDaoMixin {
     );
   }
 
+  /// Merges [rules] into the database: rows already present are updated with
+  /// the order the backup recorded, new ones inserted. A rule without an order
+  /// (a legacy backup) still gets a key.
+  void mergeAllWithBatch(
+    Batch batch,
+    Iterable<Rule> rules,
+    Iterable<DisabledRule> disabled,
+    Set<int> existingIds,
+  ) {
+    final missingOrders = rules.where((rule) => rule.order == null).length;
+    final keys = indexing.generateNKeys(missingOrders);
+    var keyIndex = 0;
+    final inserted = <Rule>[];
+    final retained = <Rule>[];
+    for (final rule in rules) {
+      final ordered = rule.order == null
+          ? rule.copyWith(order: keys[keyIndex++])
+          : rule;
+      (existingIds.contains(rule.id) ? retained : inserted).add(ordered);
+    }
+    batch.insertAllOnConflictUpdate(
+      this.rules,
+      inserted.map((item) => item.toCompanion()),
+    );
+    for (final rule in retained) {
+      batch.update(
+        this.rules,
+        rule.toCompanion(),
+        where: (t) => t.id.equals(rule.id),
+      );
+    }
+    batch.insertAllOnConflictUpdate(
+      disabledRules,
+      disabled.map((item) => item.toCompanion()),
+    );
+  }
+
   void setAllWithBatch(
     Batch batch,
     Iterable<Rule> rules,
