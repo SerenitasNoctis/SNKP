@@ -26,10 +26,7 @@ class TvApp extends ConsumerWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       builder: (context, child) {
-        return FocusTraversalGroup(
-          policy: PageTraversalPolicy(),
-          child: KeyboardInsetHold(child: child!),
-        );
+        return KeyboardInsetHold(child: child!);
       },
       scrollBehavior: const BaseScrollBehavior(),
       title: appDisplayName,
