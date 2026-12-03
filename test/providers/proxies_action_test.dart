@@ -394,6 +394,94 @@ void main() {
         'Stale',
       ]);
     });
+
+    test(
+      'an empty pull from a connected core keeps the shown groups',
+      () async {
+        when(
+          core.getProxies,
+        ).thenAnswer((_) async => const ProxiesData(proxies: {}, all: []));
+        final container = buildContainer(profile: _selectedProfile('HK-01'));
+        container.read(coreStatusProvider.notifier).value =
+            CoreStatus.connected;
+        container.read(groupsProvider.notifier).value = [
+          _group('Stale', const []),
+        ];
+
+        await actionOf(container).updateGroups();
+
+        expect(container.read(groupsProvider).map((group) => group.name), [
+          'Stale',
+        ]);
+      },
+    );
+
+    test(
+      'pulls again after an empty answer while the core is connected',
+      () async {
+        var pulls = 0;
+        when(core.getProxies).thenAnswer((_) async {
+          pulls++;
+          if (pulls == 1) {
+            return const ProxiesData(proxies: {}, all: []);
+          }
+          return ProxiesData(
+            all: const ['Proxy', 'Direct'],
+            proxies: Map<String, dynamic>.from({
+              'Proxy': Map<String, dynamic>.from({
+                'name': 'Proxy',
+                'type': 'Selector',
+                'now': 'HK-01',
+                'all': ['HK-01'],
+              }),
+              'Direct': Map<String, dynamic>.from({
+                'name': 'Direct',
+                'type': 'Direct',
+              }),
+              'HK-01': Map<String, dynamic>.from({
+                'name': 'HK-01',
+                'type': 'ss',
+              }),
+            }),
+          );
+        });
+        final container = buildContainer(profile: _selectedProfile('HK-01'));
+        container.read(coreStatusProvider.notifier).value =
+            CoreStatus.connected;
+        container.read(groupsProvider.notifier).value = [
+          _group('Stale', const []),
+        ];
+
+        await actionOf(container).updateGroups();
+        expect(container.read(groupsProvider).map((group) => group.name), [
+          'Stale',
+        ]);
+
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+
+        expect(container.read(groupsProvider).map((group) => group.name), [
+          'Proxy',
+        ]);
+        expect(pulls, 2);
+      },
+    );
+
+    test(
+      'an empty pull still clears the groups once the core is gone',
+      () async {
+        when(
+          core.getProxies,
+        ).thenAnswer((_) async => const ProxiesData(proxies: {}, all: []));
+        final container = buildContainer(profile: _selectedProfile('HK-01'));
+        container.read(groupsProvider.notifier).value = [
+          _group('Stale', const []),
+        ];
+
+        await actionOf(container).updateGroups();
+
+        expect(container.read(groupsProvider), isEmpty);
+      },
+    );
   });
 
   group('changeProxy', () {

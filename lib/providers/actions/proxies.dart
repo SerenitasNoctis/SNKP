@@ -14,6 +14,11 @@ class _DelayTestTarget {
 
 typedef _DelayTestBatch = ({List<Proxy> proxies, String? testUrl});
 
+const _groupsPullAttempts = 3;
+const _emptyGroupsRetryLimit = 5;
+const _emptyGroupsRetryBaseDelay = Duration(milliseconds: 250);
+const _emptyGroupsRetryMaxDelay = Duration(seconds: 3);
+
 class _DelayTestJob {
   _DelayTestJob(Iterable<String> keys, this.timeout) : held = keys.toSet();
 
@@ -78,6 +83,12 @@ class ProxiesAction extends _$ProxiesAction {
 
   final Map<String, String> _pendingSelectedRollback = {};
 
+  final SerialTaskScheduler _groupsPullScheduler = SerialTaskScheduler();
+
+  Timer? _emptyGroupsRetryTimer;
+
+  int _emptyGroupsRetryAttempt = 0;
+
   Map<String, Map<String, int>>? _savedDelays;
 
   Map<String, Map<String, int>>? _savedRtts;
@@ -87,11 +98,23 @@ class ProxiesAction extends _$ProxiesAction {
     ref.onDispose(() {
       _delayFlushTimer?.cancel();
       _recoveryRefreshTimer?.cancel();
+      _emptyGroupsRetryTimer?.cancel();
     });
     ref.listen(coreStatusProvider, (_, next) {
       if (next != CoreStatus.connected) {
         cancelDelayTests();
         _cancelRecoveryRefresh();
+        _emptyGroupsRetryTimer?.cancel();
+        _emptyGroupsRetryTimer = null;
+        _emptyGroupsRetryAttempt = 0;
+      }
+    });
+    ref.listen(currentProfileIdProvider, (previous, next) {
+      if (previous == next) return;
+      _cancelEmptyGroupsRetry();
+      _cancelRecoveryRefresh();
+      if (ref.read(groupsProvider).isNotEmpty) {
+        ref.read(groupsProvider.notifier).value = [];
       }
     });
   }
@@ -247,73 +270,164 @@ class ProxiesAction extends _$ProxiesAction {
     return ref.read(currentProfileProvider)?.selectedMap[groupName] ?? '';
   }
 
-  Future<void> updateGroups() async {
+  Future<void> updateGroups() {
+    return _groupsPullScheduler.run(_pullGroups);
+  }
+
+  /// A pull from a running Core that comes back empty is usually a Core whose
+  /// proxy providers are still loading after the config was applied, not a
+  /// profile without proxies. Keep the list already shown and try again with
+  /// a bounded backoff; the pull a provider's `loaded` event triggers usually
+  /// fills it sooner.
+  Future<void> _pullGroups() async {
+    if (!ref.mounted) {
+      return;
+    }
     try {
-      final List<Group> groups = await retry(
-        task: () async {
-          final sortType = ref.read(
-            proxiesStyleSettingProvider.select((state) => state.sortType),
-          );
-          final metric = ref.read(
-            proxiesStyleSettingProvider.select((state) => state.metric),
-          );
-          final testUrl = ref.read(
-            patchClashConfigProvider.select((state) => state.testUrl),
-          );
-          final selectedMap = ref.read(
-            currentProfileProvider.select((state) => state?.selectedMap ?? {}),
-          );
-          try {
-            final proxiesData = await _core.getProxiesData();
-            // The Core keeps its own measurements, so the pull hands them to
-            // the page before the groups are built: both the first render and
-            // the sort read the values the cards then show.
-            final delaySource = ref.read(delayDataSourceProvider.notifier);
-            delaySource.seedDelays(proxiesData.lastDelays);
-            delaySource.seedDelays(await _readSavedDelays());
-            final rttSource = ref.read(rttDataSourceProvider.notifier);
-            rttSource.seedRtts(proxiesData.lastRtts);
-            rttSource.seedRtts(await _readSavedRtts());
-            return await toGroupsTask(
-              ComputeGroupsState(
-                proxiesData: proxiesData,
-                sortType: sortType,
-                metric: metric,
-                delayMap: ref.read(delayDataSourceProvider),
-                rttMap: ref.read(rttDataSourceProvider),
-                selectedMap: selectedMap,
-                defaultTestUrl: testUrl,
-              ),
-            );
-          } catch (e) {
-            commonPrint.log(
-              'updateGroups error: $e',
-              logLevel: coreFailureLogLevel(e),
-            );
-            return [];
-          }
-        },
-        retryIf: (res) => res.isEmpty,
-      );
-      // A group under test keeps the order the page already shows: its results
-      // land one at a time, so the sort that follows every one of them would
-      // otherwise move a card out from under the cursor.
-      ref.read(groupsProvider.notifier).value = keepTestedGroupOrder(
-        previous: ref.read(groupsProvider),
-        next: groups,
-        frozen: ref.read(delayTestingGroupsProvider),
-      );
-      ref.read(groupHistoryProvider.notifier).record(groups);
-      _syncRecoveryRefresh(groups);
+      final groups = await _readGroups();
+      if (!ref.mounted) {
+        return;
+      }
+      if (groups == null) {
+        if (_shouldWaitForGroups) {
+          _scheduleEmptyGroupsRetry();
+        } else {
+          _publishGroups(const []);
+        }
+        return;
+      }
+      if (groups.isEmpty && _shouldWaitForGroups) {
+        _scheduleEmptyGroupsRetry();
+        return;
+      }
+      _cancelEmptyGroupsRetry();
+      _publishGroups(groups);
     } catch (e) {
-      // The Core failure path already runs inside the retry task above; a
-      // throw here only means ref.read hit a disposed container or the
-      // groupsProvider write itself failed.
+      if (!ref.mounted) {
+        return;
+      }
+      // The read itself already logs and retries; a throw here only means
+      // ref.read hit a disposed container or the groupsProvider write failed.
       commonPrint.log(
         'updateGroups failed: $e',
         logLevel: coreFailureLogLevel(e),
       );
     }
+  }
+
+  /// An empty answer is only meaningful once the Core is known to be gone:
+  /// while it is starting, applying, or running, its proxy providers may still
+  /// be loading. A failed start reaches [CoreStatus.disconnected] and clears.
+  bool get _shouldWaitForGroups =>
+      ref.read(coreStatusProvider) != CoreStatus.disconnected &&
+      ref.read(currentProfileProvider) != null;
+
+  Future<List<Group>?> _readGroups() async {
+    for (var attempt = 0; attempt < _groupsPullAttempts; attempt++) {
+      if (!ref.mounted) {
+        return null;
+      }
+      try {
+        return await _buildGroups();
+      } catch (e) {
+        commonPrint.log(
+          'updateGroups error: $e',
+          logLevel: coreFailureLogLevel(e),
+        );
+        if (attempt == _groupsPullAttempts - 1) {
+          return null;
+        }
+        await Future<void>.delayed(midDuration);
+      }
+    }
+    return null;
+  }
+
+  Future<List<Group>> _buildGroups() async {
+    final sortType = ref.read(
+      proxiesStyleSettingProvider.select((state) => state.sortType),
+    );
+    final metric = ref.read(
+      proxiesStyleSettingProvider.select((state) => state.metric),
+    );
+    final testUrl = ref.read(
+      patchClashConfigProvider.select((state) => state.testUrl),
+    );
+    final selectedMap = ref.read(
+      currentProfileProvider.select((state) => state?.selectedMap ?? {}),
+    );
+    final proxiesData = await _core.getProxiesData();
+    if (!ref.mounted) {
+      return const [];
+    }
+    // The Core keeps its own measurements, so the pull hands them to the page
+    // before the groups are built: both the first render and the sort read the
+    // values the cards then show.
+    final delaySource = ref.read(delayDataSourceProvider.notifier);
+    delaySource.seedDelays(proxiesData.lastDelays);
+    delaySource.seedDelays(await _readSavedDelays());
+    if (!ref.mounted) {
+      return const [];
+    }
+    final rttSource = ref.read(rttDataSourceProvider.notifier);
+    rttSource.seedRtts(proxiesData.lastRtts);
+    rttSource.seedRtts(await _readSavedRtts());
+    if (!ref.mounted) {
+      return const [];
+    }
+    return toGroupsTask(
+      ComputeGroupsState(
+        proxiesData: proxiesData,
+        sortType: sortType,
+        metric: metric,
+        delayMap: ref.read(delayDataSourceProvider),
+        rttMap: ref.read(rttDataSourceProvider),
+        selectedMap: selectedMap,
+        defaultTestUrl: testUrl,
+      ),
+    );
+  }
+
+  void _scheduleEmptyGroupsRetry() {
+    if (_emptyGroupsRetryTimer != null) {
+      return;
+    }
+    if (_emptyGroupsRetryAttempt >= _emptyGroupsRetryLimit) {
+      return;
+    }
+    final backoff =
+        _emptyGroupsRetryBaseDelay * (1 << _emptyGroupsRetryAttempt);
+    final delay = backoff > _emptyGroupsRetryMaxDelay
+        ? _emptyGroupsRetryMaxDelay
+        : backoff;
+    _emptyGroupsRetryAttempt++;
+    _emptyGroupsRetryTimer = Timer(delay, () {
+      _emptyGroupsRetryTimer = null;
+      unawaited(updateGroups());
+    });
+  }
+
+  void _cancelEmptyGroupsRetry() {
+    _emptyGroupsRetryTimer?.cancel();
+    _emptyGroupsRetryTimer = null;
+    _emptyGroupsRetryAttempt = 0;
+  }
+
+  void _publishGroups(List<Group> groups) {
+    final previous = ref.read(groupsProvider);
+    if (groups.isEmpty && previous.isNotEmpty && _shouldWaitForGroups) {
+      return;
+    }
+    // A group under test keeps the order the page already shows: its results
+    // land one at a time, so the sort that follows every one of them would
+    // otherwise move a card out from under the cursor.
+    ref.read(groupsProvider.notifier).value = keepTestedGroupOrder(
+      previous: previous,
+      next: groups,
+      frozen: ref.read(delayTestingGroupsProvider),
+    );
+    ref.read(groupHistoryProvider.notifier).record(groups);
+    _syncRecoveryRefresh(groups);
   }
 
   void updateCurrentGroupName(String groupName) {

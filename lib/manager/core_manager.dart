@@ -204,7 +204,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         return;
       }
       ref.read(proxiesActionProvider.notifier).updateGroupsDebounce();
-    }, duration: const Duration(milliseconds: 5000));
+    }, duration: renderThrottleDuration);
     super.onLoaded(providerName);
   }
 
