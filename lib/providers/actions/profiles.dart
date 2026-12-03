@@ -52,7 +52,7 @@ class ProfilesAction extends _$ProfilesAction {
         final isDue = profile.lastUpdateDate
             ?.add(profile.autoUpdateDuration)
             .isBeforeNow;
-        return profile.autoUpdate && isDue == true;
+        return profile.autoUpdate && isDue != false;
       },
     );
     for (final (:profile, :error) in failures) {
