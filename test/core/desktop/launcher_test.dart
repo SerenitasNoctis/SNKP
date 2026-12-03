@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/core/desktop/launcher.dart';
@@ -76,6 +77,45 @@ void main() {
     expect(firstResult.exitConfirmed, isFalse);
     expect(secondResult.exitConfirmed, isTrue);
   });
+
+  test('a failed stop does not stick to the lease', () async {
+    final exitCode = Completer<int>();
+    final process = _FakeProcess(
+      pid: 42,
+      exitCode: exitCode.future,
+      killError: StateError('kill failed'),
+    );
+    final launcher = DirectCoreLauncher(
+      startProcess: (_, _) async => process,
+      corePath: 'FlClashCore',
+    );
+    final lease = await launcher.start(
+      sessionId: '0123456789abcdef0123456789abcdef',
+      address: 'test-address',
+    );
+
+    await expectLater(
+      lease.stop(const Duration(seconds: 1)),
+      throwsStateError,
+    );
+    exitCode.complete(0);
+    final result = await lease.stop(const Duration(seconds: 1));
+
+    expect(process.killCalls, 2);
+    expect(result.exitConfirmed, isTrue);
+  });
+
+  test('stderr split inside a multi-byte character is decoded', () async {
+    const text = 'ошибка 🚀';
+    final bytes = utf8.encode(text);
+    final split = bytes.length - 2;
+
+    final decoded = await decodeCoreOutput(
+      Stream.fromIterable([bytes.sublist(0, split), bytes.sublist(split)]),
+    ).join();
+
+    expect(decoded, text);
+  });
 }
 
 class _FakeProcess implements Process {
@@ -92,11 +132,18 @@ class _FakeProcess implements Process {
   final Stream<List<int>> stderr = const Stream.empty();
 
   bool killed = false;
+  int killCalls = 0;
+  StateError? killError;
 
-  _FakeProcess({required this.pid, required this.exitCode});
+  _FakeProcess({required this.pid, required this.exitCode, this.killError});
 
   @override
   bool kill([ProcessSignal signal = ProcessSignal.sigterm]) {
+    killCalls++;
+    if (killError case final error?) {
+      killError = null;
+      throw error;
+    }
     killed = true;
     return true;
   }

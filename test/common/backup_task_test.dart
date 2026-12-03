@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/migration.dart';
 import 'package:fl_clash/database/database.dart' as db;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -662,17 +661,13 @@ void main() {
       await expectLater(restore(archivePath), failsWith(BackupFailure.invalid));
     });
 
-    test('a config from a newer data version is rejected', () async {
+    test('a database file that is not SQLite is rejected', () async {
       final archivePath = await zipOf({
-        configJsonName: utf8.encode(
-          json.encode({'version': Migration.currentVersion + 1}),
-        ),
+        configJsonName: utf8.encode(json.encode({'version': 1})),
+        backupDatabaseName: List<int>.filled(128, 0x41),
       });
 
-      await expectLater(
-        restore(archivePath),
-        failsWith(BackupFailure.newerVersion),
-      );
+      await expectLater(restore(archivePath), failsWith(BackupFailure.invalid));
     });
 
     test('a database from a newer schema is rejected', () async {

@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/migration.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
@@ -135,10 +135,8 @@ Future<MigrationData> readBackupArchive({
   if (version is! int) {
     throw const BackupException(BackupFailure.invalid);
   }
-  if (version > Migration.currentVersion) {
-    throw const BackupException(BackupFailure.newerVersion);
-  }
-  if (version == 0) {
+  final isLegacyConfig = version == 0;
+  if (isLegacyConfig) {
     return migrateLegacyConfig(
       configMap: configMap,
       sourcePath: stagingDirPath,
@@ -264,18 +262,38 @@ Map<String, Object?> _decodeConfig(String source) {
   return decoded;
 }
 
-/// Opening the database through drift would already run its migrations, so the
-/// version is read from the file header: SQLite keeps `user_version` as a
-/// big-endian integer at byte 60.
+/// Reads the file directly, since opening it as a `Database` would migrate it.
 Future<int> _readSchemaVersion(File databaseFile) async {
-  final handle = await databaseFile.open();
+  final executor = NativeDatabase(databaseFile, enableMigrations: false);
   try {
-    final header = await handle.read(64);
-    if (header.length < 64) {
+    await executor.ensureOpen(const _SchemaVersionReader());
+    final rows = await executor.runSelect('PRAGMA user_version', const []);
+    if (rows.isEmpty) {
       throw const BackupException(BackupFailure.invalid);
     }
-    return ByteData.sublistView(header).getInt32(60);
+    final version = rows.first['user_version'];
+    if (version is! int) {
+      throw const BackupException(BackupFailure.invalid);
+    }
+    return version;
+  } on BackupException {
+    rethrow;
+  } on Exception {
+    throw const BackupException(BackupFailure.invalid);
   } finally {
-    await handle.close();
+    await executor.close();
   }
+}
+
+final class _SchemaVersionReader implements QueryExecutorUser {
+  const _SchemaVersionReader();
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {}
 }

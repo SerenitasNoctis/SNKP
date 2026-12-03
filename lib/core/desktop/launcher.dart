@@ -10,6 +10,11 @@ import 'model.dart';
 typedef CoreProcessStarter =
     Future<Process> Function(String executable, List<String> arguments);
 
+/// A pipe chunk can end in the middle of a multi-byte code point.
+Stream<String> decodeCoreOutput(Stream<List<int>> output) {
+  return output.transform(const Utf8Decoder(allowMalformed: true));
+}
+
 abstract interface class CoreProcessLauncher {
   Future<CoreProcessLease> start({
     required String sessionId,
@@ -35,13 +40,28 @@ final class DirectCoreLauncher implements CoreProcessLauncher {
     required String address,
   }) async {
     final process = await _startProcess(corePath, [address]);
-    process.stdout.listen((_) {});
-    process.stderr.listen((data) {
-      final error = utf8.decode(data);
-      if (error.isNotEmpty) {
-        commonPrint.log(error, logLevel: LogLevel.warning);
-      }
-    });
+    process.stdout.listen(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        commonPrint.log(
+          'Core stdout failed: $error',
+          logLevel: LogLevel.warning,
+        );
+      },
+    );
+    decodeCoreOutput(process.stderr).listen(
+      (error) {
+        if (error.isNotEmpty) {
+          commonPrint.log(error, logLevel: LogLevel.warning);
+        }
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        commonPrint.log(
+          'Core stderr failed: $error',
+          logLevel: LogLevel.warning,
+        );
+      },
+    );
     return DirectCoreLease(sessionId: sessionId, process: process);
   }
 }
@@ -68,12 +88,17 @@ final class DirectCoreLease implements CoreProcessLease {
     if (stopOperation != null) {
       return stopOperation;
     }
-    final nextOperation = _stop(timeout).then((result) {
-      if (!result.exitConfirmed) {
-        _stopOperation = null;
-      }
-      return result;
-    });
+    final nextOperation = _stop(timeout)
+        .then((result) {
+          if (!result.exitConfirmed) {
+            _stopOperation = null;
+          }
+          return result;
+        })
+        .onError((Object error, StackTrace stackTrace) {
+          _stopOperation = null;
+          Error.throwWithStackTrace(error, stackTrace);
+        });
     _stopOperation = nextOperation;
     return nextOperation;
   }

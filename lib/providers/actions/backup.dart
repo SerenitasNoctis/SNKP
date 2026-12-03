@@ -69,6 +69,14 @@ class BackupAction extends _$BackupAction {
       database.scriptsDao.query().map((item) => item.id).get(),
       database.clashProvidersDao.query().get(),
     ).wait;
+    final entries = BackupEntries.of(
+      profileIds: profileIds,
+      scriptIds: scriptIds,
+      providers: providers,
+    );
+    final filesDirPath = join(workDir, 'files');
+    // Copied right after VACUUM: a later update could mismatch rows and files.
+    await _copyEntries(await appPath.homeDirPath, filesDirPath, entries);
     final configMap = ref.read(configProvider).toJson();
     configMap['version'] = await preferences.getVersion();
     final archivePath = join(workDir, 'backup.zip');
@@ -76,14 +84,24 @@ class BackupAction extends _$BackupAction {
       archivePath: archivePath,
       configMap: configMap,
       databaseSnapshotPath: databaseSnapshotPath,
-      homeDirPath: await appPath.homeDirPath,
-      entries: BackupEntries.of(
-        profileIds: profileIds,
-        scriptIds: scriptIds,
-        providers: providers,
-      ),
+      homeDirPath: filesDirPath,
+      entries: entries,
     ));
     return archivePath;
+  }
+
+  Future<void> _copyEntries(
+    String homeDirPath,
+    String targetDirPath,
+    Iterable<String> entries,
+  ) async {
+    for (final entry in entries) {
+      final source = File(BackupEntries.resolve(homeDirPath, entry));
+      if (!await source.exists()) {
+        continue;
+      }
+      await source.safeCopy(BackupEntries.resolve(targetDirPath, entry));
+    }
   }
 
   @visibleForTesting
