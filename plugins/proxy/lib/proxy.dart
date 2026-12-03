@@ -6,6 +6,7 @@ import 'src/macos_proxy.dart';
 import 'src/proxy_command.dart';
 import 'src/windows_proxy.dart';
 
+export 'proxy_platform_interface.dart' show ProxyNotices;
 export 'src/proxy_command.dart' show ProxyExecutableChecker, ProxyProcessRunner;
 
 class Proxy {
@@ -59,6 +60,13 @@ class Proxy {
       ),
       'windows' => await ProxyPlatform.instance.stopProxy(),
       String() => false,
+    };
+  }
+
+  Future<ProxyNotices> takeNotices() async {
+    return switch (Platform.operatingSystem) {
+      'windows' => await ProxyPlatform.instance.takeNotices(),
+      String() => (staleProxyCleared: false, foreignProxySaved: false),
     };
   }
 }

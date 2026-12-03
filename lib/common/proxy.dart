@@ -11,8 +11,8 @@ final systemProxyQueue = proxy == null ? null : SystemProxyQueue(proxy!);
 
 /// Exit's stop goes through the same queue as every other change, so a start
 /// still waiting behind a slow call cannot turn the proxy back on after it.
-/// A stop also clears settings someone else made, so it only undoes a start
-/// of this run.
+/// The stop restores what the start replaced, so it only undoes a start of
+/// this run.
 class SystemProxyQueue {
   final Proxy _proxy;
   Future<void> _tail = Future.value();
@@ -27,14 +27,20 @@ class SystemProxyQueue {
         return;
       }
       if (state.isStart && state.systemProxy) {
-        _applied = true;
-        if (!await _proxy.startProxy(state.port, state.bassDomain)) {
+        if (await _proxy.startProxy(state.port, state.bassDomain)) {
+          _applied = true;
+        } else {
           _logFailure();
         }
+        await _reportNotices();
       } else {
         await _stop();
       }
     });
+  }
+
+  Future<void> reportNotices() {
+    return _enqueue(_reportNotices);
   }
 
   Future<void> close() {
@@ -51,6 +57,23 @@ class SystemProxyQueue {
       return;
     }
     _applied = false;
+  }
+
+  Future<void> _reportNotices() async {
+    final notices = await _proxy.takeNotices();
+    if (notices.staleProxyCleared) {
+      commonPrint.log(
+        'cleared a stale system proxy left by a previous run',
+        logLevel: LogLevel.info,
+      );
+    }
+    if (notices.foreignProxySaved) {
+      commonPrint.log(
+        'found an existing system proxy; saved it to restore when the system '
+        'proxy is turned off',
+        logLevel: LogLevel.warning,
+      );
+    }
   }
 
   void _logFailure() {
