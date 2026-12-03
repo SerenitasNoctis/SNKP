@@ -233,6 +233,9 @@ extension ProfileExtension on Profile {
     if (next == null) {
       return null;
     }
+    if (await current.length() > _maxIntervalConfigBytes) {
+      return null;
+    }
     final previous = _updateIntervalOf(await current.readAsBytes());
     if (previous != null) {
       return autoUpdateDuration == previous ? next : null;
