@@ -1,11 +1,6 @@
 name: release
 
 on:
-  # A push run reads this file from the pushed commit, so the merge that first
-  # brings the pipeline to main releases itself; `pull_request` reads the base
-  # branch and would skip exactly that merge.
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       version:
@@ -46,14 +41,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Fetch upstream tags
-        shell: bash
-        run: |
-          set -euo pipefail
-          # The changelog tool diffs each release against the previous stable
-          # tag, and the fork does not carry the upstream tags it needs.
-          git fetch --force --no-tags https://github.com/chen08209/FlClash.git 'refs/tags/v*:refs/tags/v*'
-
       - name: Select targets
         id: targets
         shell: bash
@@ -61,8 +48,8 @@ jobs:
           PLATFORMS: ${{ inputs.platforms || 'default' }}
         run: |
           set -euo pipefail
-          default='{"include":[{"platform":"android","os":"ubuntu-latest"},{"platform":"windows","os":"windows-2022","arch":"amd64"},{"platform":"linux","os":"ubuntu-22.04","arch":"amd64"}]}'
-          all='{"include":[{"platform":"android","os":"ubuntu-latest"},{"platform":"windows","os":"windows-2022","arch":"amd64"},{"platform":"windows","os":"windows-11-arm","arch":"arm64","flutter-channel":"master"},{"platform":"linux","os":"ubuntu-22.04","arch":"amd64"},{"platform":"linux","os":"ubuntu-24.04-arm","arch":"arm64","flutter-channel":"master"},{"platform":"macos","os":"macos-15-intel","arch":"amd64"},{"platform":"macos","os":"macos-latest","arch":"arm64"}]}'
+          default='{"include":[{"platform":"android","os":"ubuntu-latest"},{"platform":"windows","os":"windows-2022","arch":"amd64","targets":"exe"}]}'
+          all='{"include":[{"platform":"android","os":"ubuntu-latest"},{"platform":"windows","os":"windows-2022","arch":"amd64","targets":"exe"},{"platform":"windows","os":"windows-11-arm","arch":"arm64","flutter-channel":"master","targets":"exe"},{"platform":"linux","os":"ubuntu-22.04","arch":"amd64"},{"platform":"linux","os":"ubuntu-24.04-arm","arch":"arm64","flutter-channel":"master"},{"platform":"macos","os":"macos-15-intel","arch":"amd64"},{"platform":"macos","os":"macos-latest","arch":"arm64"}]}'
           if [[ "${PLATFORMS}" == "all" ]]; then
             matrix="${all}"
           else
@@ -277,7 +264,7 @@ jobs:
       - name: Setup
         env:
           ANDROID_NDK_HOME: ${{ steps.build-ndk.outputs.ndk-path }}
-        run: dart setup.dart ${{ matrix.platform }} --env stable -v
+        run: dart setup.dart ${{ matrix.platform }} --env stable ${{ matrix.targets && format('--targets {0}', matrix.targets) || '' }} -v
 
       - name: Upload
         uses: actions/upload-artifact@v4
