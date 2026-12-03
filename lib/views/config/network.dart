@@ -537,7 +537,10 @@ class SystemProxySection extends StatelessWidget {
         const BypassDomainItem(),
         if (system.isWindows) const LoopbackItem(),
       ],
-      footer: appLocalizations.bypassDomainDesc,
+      footer: [
+        if (system.isWindows) appLocalizations.systemProxyWinInetDesc,
+        appLocalizations.bypassDomainDesc,
+      ].join('\n'),
     );
   }
 }

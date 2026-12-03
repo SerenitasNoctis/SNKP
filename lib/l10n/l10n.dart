@@ -1056,6 +1056,17 @@ class AppLocalizations {
     );
   }
 
+
+  /// `The system proxy covers apps that use WinINET; enable TUN to capture every app.`
+  String get systemProxyWinInetDesc {
+    return Intl.message(
+      'The system proxy covers apps that use WinINET; enable TUN to capture every app.',
+      name: 'systemProxyWinInetDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Safe mode`
   String get safeMode {
     return Intl.message('Safe mode', name: 'safeMode', desc: '', args: []);

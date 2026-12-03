@@ -131,6 +131,7 @@
   "show": "表示",
   "exit": "終了",
   "systemProxy": "システムプロキシ",
+  "systemProxyWinInetDesc": "The system proxy covers apps that use WinINET; enable TUN to capture every app.",
   "safeMode": "セーフモード",
   "safeModeAppTitle": "{appName}（セーフモード）",
   "project": "プロジェクト",

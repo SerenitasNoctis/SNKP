@@ -1567,6 +1567,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "system": MessageLookupByLibrary.simpleMessage("系统"),
     "systemApp": MessageLookupByLibrary.simpleMessage("系统应用"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("系统代理"),
+    "systemProxyWinInetDesc": MessageLookupByLibrary.simpleMessage(
+      "The system proxy covers apps that use WinINET; enable TUN to capture every app.",
+    ),
     "tab": MessageLookupByLibrary.simpleMessage("标签页"),
     "tabAnimation": MessageLookupByLibrary.simpleMessage("选项卡动画"),
     "tapIconToRetry": MessageLookupByLibrary.simpleMessage("点击图标重试"),
