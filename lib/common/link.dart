@@ -72,7 +72,8 @@ class LinkManager {
   }
 
   void _handle(Uri uri, Function(String url) installConfigCallBack) {
-    commonPrint.log('onAppLink: $uri');
+    final logUri = Uri(scheme: uri.scheme, host: uri.host, path: uri.path);
+    commonPrint.log('onAppLink: $logUri');
     final url = _installConfigUrl(uri);
     if (url != null) {
       installConfigCallBack(url);

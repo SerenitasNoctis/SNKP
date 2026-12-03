@@ -86,7 +86,7 @@ class GlobalState {
               await task(item);
             } catch (e, s) {
               commonPrint.log(
-                '${label(item)} ===> ${compactError(e)}, $s',
+                '${label(item).withoutUserInfo} ===> ${compactError(e)}, $s',
                 logLevel: LogLevel.warning,
               );
               failures[index] = UpdatingMessage(

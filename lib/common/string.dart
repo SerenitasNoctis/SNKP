@@ -145,6 +145,14 @@ extension StringExtension on String {
       orElse: () => '',
     );
   }
+
+  String get withoutUserInfo {
+    final uri = Uri.tryParse(this) ?? _parseWithBareAtInUserInfo(this);
+    if (uri == null || uri.userInfo.isEmpty) {
+      return this;
+    }
+    return uri.replace(userInfo: '').toString();
+  }
 }
 
 Uri? _parseWithBareAtInUserInfo(String url) {

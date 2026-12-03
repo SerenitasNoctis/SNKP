@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/link.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -114,6 +115,36 @@ void main() {
 
     expect(linkManager.subscription, isNull);
     expect(received, isEmpty);
+  });
+
+  group('logging', () {
+    late DebugPrintCallback printBefore;
+    late List<String> logs;
+
+    setUp(() {
+      printBefore = debugPrint;
+      logs = [];
+      debugPrint = (message, {wrapWidth}) {
+        if (message != null) {
+          logs.add(message);
+        }
+      };
+    });
+
+    tearDown(() {
+      debugPrint = printBefore;
+    });
+
+    test('an install-config link is logged without credentials', () async {
+      await listen();
+
+      await emit(
+        'flclash://install-config?url=https://user:pass@example.com/a.yaml',
+      );
+
+      expect(logs, contains('[APP] onAppLink: flclash://install-config'));
+      expect(logs.join('\n'), isNot(contains('user:pass')));
+    });
   });
 
   group('profileUrlFromQrCodes', () {

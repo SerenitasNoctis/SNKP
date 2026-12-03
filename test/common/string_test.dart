@@ -284,4 +284,31 @@ void main() {
       expect(''.take(3), '');
     });
   });
+
+  group('StringExtension.withoutUserInfo', () {
+    test('drops the credentials and keeps the rest of the url', () {
+      expect(
+        'https://user:pass@example.com/sub?token=1'.withoutUserInfo,
+        'https://example.com/sub?token=1',
+      );
+    });
+
+    test('drops user info typed with a bare @', () {
+      expect(
+        'https://me@mail.com:p@ss@dav.example.com/dav/a.yaml'.withoutUserInfo,
+        'https://dav.example.com/dav/a.yaml',
+      );
+    });
+
+    test('leaves a url without user info untouched', () {
+      expect(
+        'https://example.com/sub?token=1'.withoutUserInfo,
+        'https://example.com/sub?token=1',
+      );
+    });
+
+    test('leaves a value that is not a uri untouched', () {
+      expect('not a uri'.withoutUserInfo, 'not a uri');
+    });
+  });
 }
