@@ -92,6 +92,24 @@ void main() {
       expect(saved.autoUpdateDuration, const Duration(hours: 6));
     });
 
+    test('reads the interval from a file validation decrypted', () async {
+      final profile = Profile.normal(
+        label: 'p',
+      ).copyWith(ageSecretKey: 'AGE-SECRET-KEY-1A');
+
+      final saved = await profile.saveFile(
+        config('-----BEGIN AGE ENCRYPTED FILE-----\nYWdl\n'),
+        validate: (path, _) async {
+          await File(path).writeAsString(
+            'proxies: []\nprofile-update-interval: 21600',
+          );
+          return '';
+        },
+      );
+
+      expect(saved.autoUpdateDuration, const Duration(hours: 6));
+    });
+
     test('replaces the previous one while the profile keeps it', () async {
       final profile = Profile.normal(label: 'p');
       final first = await profile.saveFile(

@@ -2,6 +2,10 @@ part of '../action.dart';
 
 @Riverpod(keepAlive: true)
 class ProfilesAction extends _$ProfilesAction {
+  final _updating = <int>{};
+
+  final _rerunPending = <int>{};
+
   CoreController get _core => ref.read(coreHandlerProvider);
 
   @override
@@ -139,13 +143,21 @@ class ProfilesAction extends _$ProfilesAction {
     Profile profile, {
     bool showLoading = false,
   }) async {
+    final key = profile.updatingKey;
+    if (ref.read(updatingKeysProvider).contains(key) ||
+        !_updating.add(profile.id)) {
+      _rerunPending.add(profile.id);
+      return;
+    }
     final operation = showLoading
-        ? ref.read(updatingKeysProvider.notifier).start(profile.updatingKey)
+        ? ref.read(updatingKeysProvider.notifier).start(key)
         : null;
+    // The caller persists its own edits; writing this snapshot before the
+    // download would roll back a label changed while it runs.
     try {
-      ref.read(profilesProvider.notifier).put(profile);
       final updated = await profile.update(
-        validate: (path, key) => _core.validateProfile(path, key),
+        validate: (path, ageSecretKey) =>
+            _core.validateProfile(path, ageSecretKey),
       );
       // The download can take minutes; edits and deletes made meanwhile win.
       final latest = ref.read(profilesProvider).getProfile(profile.id);
@@ -184,10 +196,15 @@ class ProfilesAction extends _$ProfilesAction {
         );
       }
     } finally {
+      _updating.remove(profile.id);
       if (operation != null) {
-        ref
-            .read(updatingKeysProvider.notifier)
-            .stop(profile.updatingKey, operation);
+        ref.read(updatingKeysProvider.notifier).stop(key, operation);
+      }
+      if (_rerunPending.remove(profile.id)) {
+        final latest = ref.read(profilesProvider).getProfile(profile.id);
+        if (latest != null) {
+          unawaited(updateProfile(latest, showLoading: false));
+        }
       }
     }
   }

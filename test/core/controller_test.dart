@@ -126,10 +126,13 @@ void main() {
         ).writeAsStringSync('-----BEGIN AGE ENCRYPTED FILE-----\nYWdl\n');
         when(
           () => mock.decryptConfig(path, 'AGE-SECRET-KEY-1A'),
-        ).thenAnswer((_) async => 'proxies: []');
+        ).thenAnswer((_) async => 'proxies:\n  - {name: a, type: socks5}');
 
         expect(await controller.validateProfile(path, 'AGE-SECRET-KEY-1A'), '');
-        expect(File(path).readAsStringSync(), 'proxies: []');
+        expect(
+          File(path).readAsStringSync(),
+          'proxies:\n  - {name: a, type: socks5}',
+        );
       });
 
       test('asks for a key an encrypted config lacks', () async {
@@ -145,11 +148,37 @@ void main() {
       });
 
       test('leaves a plain config as it is', () async {
-        File(path).writeAsStringSync('proxies: []');
+        const content = 'proxies:\n  - {name: a, type: socks5}';
+        File(path).writeAsStringSync(content);
 
         expect(await controller.validateProfile(path, 'AGE-SECRET-KEY-1A'), '');
         verifyNever(() => mock.decryptConfig(any(), any()));
-        expect(File(path).readAsStringSync(), 'proxies: []');
+        expect(File(path).readAsStringSync(), content);
+      });
+
+      test('reports a valid config with no proxies or groups', () async {
+        for (final content in ['{}', 'proxies: []']) {
+          File(path).writeAsStringSync(content);
+
+          expect(
+            await controller.validateProfile(path, 'AGE-SECRET-KEY-1A'),
+            isNotEmpty,
+          );
+        }
+      });
+
+      test('accepts a config that only carries groups or rules', () async {
+        for (final content in [
+          'proxy-groups:\n  - {name: G, type: select}',
+          'rules:\n  - MATCH,DIRECT',
+        ]) {
+          File(path).writeAsStringSync(content);
+
+          expect(
+            await controller.validateProfile(path, 'AGE-SECRET-KEY-1A'),
+            '',
+          );
+        }
       });
     });
 

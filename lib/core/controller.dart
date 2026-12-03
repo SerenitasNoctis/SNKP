@@ -113,7 +113,7 @@ class CoreController {
     }
     final message = await validateConfig(path);
     if (message.isEmpty) {
-      return message;
+      return _validateProfileContent(path);
     }
     final List<Map<String, dynamic>> proxies;
     try {
@@ -125,7 +125,41 @@ class CoreController {
       return message;
     }
     await file.safeWriteAsString(await encodeYamlTask({'proxies': proxies}));
-    return validateConfig(path);
+    final convertedMessage = await validateConfig(path);
+    if (convertedMessage.isNotEmpty) {
+      return convertedMessage;
+    }
+    return _validateProfileContent(path);
+  }
+
+  /// A valid config may still hold nothing to route through: an empty profile
+  /// leaves the Core on its built-in config, so it is reported rather than
+  /// saved. Groups or rules alone are a profile of their own.
+  Future<String> _validateProfileContent(String path) async {
+    final file = File(path);
+    if (await file.length() > _maxProfileContentCheckBytes) {
+      return '';
+    }
+    final Object? document;
+    try {
+      document = loadPlainYaml(await file.readAsString());
+    } on FormatException {
+      return '';
+    }
+    if (document == null) {
+      return _emptyProfileMessage;
+    }
+    if (document is List) {
+      return document.isEmpty ? _emptyProfileMessage : '';
+    }
+    if (document is! Map) {
+      return '';
+    }
+    final config = document;
+    final hasContent = _profileContentSections.any(
+      (section) => _hasSectionContent(config[section]),
+    );
+    return hasContent ? '' : _emptyProfileMessage;
   }
 
   Future<List<String>> validateProxies(List<Map<String, dynamic>> proxies) {
@@ -368,6 +402,35 @@ class CoreController {
   Future<String> clearEffect(int profileId) async {
     return _interface.clearEffect(profileId);
   }
+}
+
+const _emptyProfileMessage =
+    'The profile contains no proxies or proxy groups';
+
+/// An empty profile is tiny; a config past this size has something in it, and
+/// parsing it only to count sections would hold the UI isolate.
+const _maxProfileContentCheckBytes = 256 << 10;
+
+const _profileContentSections = [
+  'proxies',
+  'proxy-groups',
+  'proxy-providers',
+  'rule-providers',
+  'rules',
+  'sub-rules',
+  'dns',
+  'ntp',
+  'sniffer',
+];
+
+bool _hasSectionContent(Object? value) {
+  return switch (value) {
+    final Map map => map.isNotEmpty,
+    final List list => list.isNotEmpty,
+    final String text => text.trim().isNotEmpty,
+    null => false,
+    _ => true,
+  };
 }
 
 final coreController = CoreController();

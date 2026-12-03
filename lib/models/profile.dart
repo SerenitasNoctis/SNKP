@@ -212,7 +212,9 @@ extension ProfileExtension on Profile {
       throw MessageException(message);
     }
     final mFile = await file;
-    final interval = await _updateIntervalFor(bytes, mFile);
+    // Validation decrypts an age file in place, so the interval is read from
+    // what the copy will hold rather than from the downloaded ciphertext.
+    final interval = await _updateIntervalFor(tempFile, mFile);
     await tempFile.copy(mFile.path);
     await tempFile.safeDelete();
     return copyWith(
@@ -228,19 +230,23 @@ extension ProfileExtension on Profile {
   /// replaced carries the value this profile was last given, so any other one
   /// means the user set it. A file that only now starts naming an interval
   /// takes over what the user never touched, which is the app default.
-  Future<Duration?> _updateIntervalFor(Uint8List bytes, File current) async {
-    final next = _updateIntervalOf(bytes);
-    if (next == null) {
+  Future<Duration?> _updateIntervalFor(File next, File current) async {
+    final nextInterval = await _updateIntervalOfFile(next);
+    if (nextInterval == null) {
       return null;
     }
-    if (await current.length() > _maxIntervalConfigBytes) {
-      return null;
-    }
-    final previous = _updateIntervalOf(await current.readAsBytes());
+    final previous = await _updateIntervalOfFile(current);
     if (previous != null) {
-      return autoUpdateDuration == previous ? next : null;
+      return autoUpdateDuration == previous ? nextInterval : null;
     }
-    return autoUpdateDuration == defaultUpdateDuration ? next : null;
+    return autoUpdateDuration == defaultUpdateDuration ? nextInterval : null;
+  }
+
+  Future<Duration?> _updateIntervalOfFile(File file) async {
+    if (await file.length() > _maxIntervalConfigBytes) {
+      return null;
+    }
+    return _updateIntervalOf(await file.readAsBytes());
   }
 }
 

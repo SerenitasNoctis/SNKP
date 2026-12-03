@@ -162,17 +162,16 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
         return;
       }
       profilesAction.putProfile(savedProfile);
-    } else if (!hasUpdate) {
-      profilesAction.putProfile(profile);
     } else {
-      unawaited(
-        globalState.safeRun(() async {
-          await Future.delayed(commonDuration);
-          if (hasUpdate) {
+      profilesAction.putProfile(profile);
+      if (hasUpdate) {
+        unawaited(
+          globalState.safeRun(() async {
+            await Future.delayed(commonDuration);
             await profilesAction.updateProfile(profile);
-          }
-        }),
-      );
+          }),
+        );
+      }
     }
     if (mounted) {
       Navigator.of(context).pop();

@@ -23,7 +23,7 @@ class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
 void main() {
   group('ProfilesAction', () {
-    test('keeps edited profile data when remote update fails', () async {
+    test('does not write a stale snapshot over an edited profile', () async {
       final original = Profile.normal(label: 'old label', url: 'bad-url');
       final edited = original.copyWith(
         label: 'new label',
@@ -32,24 +32,61 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           currentProfileIdProvider.overrideWithBuild((_, _) => null),
-          profilesProvider.overrideWith(() => TestProfiles([original])),
+          profilesProvider.overrideWith(() => TestProfiles([edited])),
         ],
       );
       addTearDown(container.dispose);
 
-      expect(
-        container.read(profilesProvider).getProfile(original.id),
-        original,
-      );
-
       await expectLater(
-        container.read(profilesActionProvider.notifier).updateProfile(edited),
+        container.read(profilesActionProvider.notifier).updateProfile(original),
         throwsA(anything),
       );
 
       final profile = container.read(profilesProvider).getProfile(original.id);
       expect(profile?.label, edited.label);
       expect(profile?.url, edited.url);
+    });
+
+    test('skips an update whose key is already running', () async {
+      final profile = Profile.normal(label: 'p', url: 'bad-url');
+      final container = ProviderContainer(
+        overrides: [
+          currentProfileIdProvider.overrideWithBuild((_, _) => null),
+          profilesProvider.overrideWith(() => TestProfiles([profile])),
+        ],
+      );
+      addTearDown(container.dispose);
+      final updatingKeys = container.read(updatingKeysProvider.notifier);
+      final operation = updatingKeys.start(profile.updatingKey);
+      addTearDown(() => updatingKeys.stop(profile.updatingKey, operation));
+
+      await container.read(profilesActionProvider.notifier).updateProfile(
+        profile,
+        showLoading: true,
+      );
+
+      expect(container.read(profilesProvider).getProfile(profile.id), profile);
+    });
+
+    test('releases the updating key when an update fails', () async {
+      final profile = Profile.normal(label: 'p', url: 'bad-url');
+      final container = ProviderContainer(
+        overrides: [
+          currentProfileIdProvider.overrideWithBuild((_, _) => null),
+          profilesProvider.overrideWith(() => TestProfiles([profile])),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await expectLater(
+        container.read(profilesActionProvider.notifier).updateProfile(
+          profile,
+          showLoading: true,
+        ),
+        throwsA(anything),
+      );
+
+      expect(container.read(isUpdatingProvider(profile.updatingKey)), isFalse);
     });
 
     test('updates selection and inserts the first profile', () {
