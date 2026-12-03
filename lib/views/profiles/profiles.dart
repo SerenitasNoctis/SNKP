@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:isolate';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -371,10 +373,9 @@ class ProfileItem extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final res = await globalState.safeRun<bool>(() async {
       final mFile = await profile.file;
-      final value = await picker.saveFile(
-        profile.exportFileName,
-        mFile.readAsBytesSync(),
-      );
+      final path = mFile.path;
+      final bytes = await Isolate.run(() => File(path).readAsBytesSync());
+      final value = await picker.saveFile(profile.exportFileName, bytes);
       if (value == null) return false;
       return true;
     }, title: appLocalizations.tip);
