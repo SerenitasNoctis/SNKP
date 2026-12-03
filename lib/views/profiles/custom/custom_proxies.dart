@@ -747,21 +747,27 @@ Future<bool> _handleSaveCustomProxy(
   required ValueChanged<String> onCoreRejected,
 }) async {
   final proxy = ref.read(customProxyProvider);
-  // A source still loading reads as empty below and would pass any name.
-  Set<String> groupNames = const {};
-  try {
-    (_, groupNames) = await (
-      ref.read(customProxiesProvider.future),
-      ref.read(customGroupNamesProvider.future),
-    ).wait;
-  } catch (_) {}
+  // A source still loading reads as empty below: skipping the check while it
+  // loads keeps the save from waiting, but a failed source blocks it.
+  final proxiesState = ref.read(customProxiesProvider);
+  final groupsState = ref.read(customGroupNamesProvider);
+  final loadError = proxiesState.hasError
+      ? proxiesState.error
+      : groupsState.error;
+  if (loadError != null) {
+    if (!context.mounted) {
+      return false;
+    }
+    await showSaveBlocked(context, compactError(loadError));
+    return false;
+  }
   if (!context.mounted) {
     return false;
   }
   final issues = customProxyIssues(
     proxy,
-    proxies: ref.read(customProxiesProvider).value ?? const [],
-    groupNames: groupNames,
+    proxies: proxiesState.value ?? const [],
+    groupNames: groupsState.value ?? const {},
   );
   if (issues.isEmpty) {
     try {
