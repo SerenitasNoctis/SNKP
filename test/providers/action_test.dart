@@ -143,6 +143,28 @@ void main() {
         expect(container.read(profilesProvider), profiles);
       },
     );
+
+    test('isAutoUpdateDue treats a missing update date as due', () {
+      final neverUpdated = Profile.normal(
+        label: 'p',
+        url: 'https://example.com/sub',
+      ).copyWith(autoUpdate: true);
+
+      expect(isAutoUpdateDue(neverUpdated), isTrue);
+
+      final fresh = neverUpdated.copyWith(
+        lastUpdateDate: DateTime.now().add(const Duration(days: 1)),
+      );
+      expect(isAutoUpdateDue(fresh), isFalse);
+
+      final stale = neverUpdated.copyWith(
+        lastUpdateDate: DateTime.now().subtract(const Duration(days: 1)),
+      );
+      expect(isAutoUpdateDue(stale), isTrue);
+
+      final disabled = neverUpdated.copyWith(autoUpdate: false);
+      expect(isAutoUpdateDue(disabled), isFalse);
+    });
   });
 
   group('ScriptsAction', () {

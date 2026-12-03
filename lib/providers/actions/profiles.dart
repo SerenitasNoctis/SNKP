@@ -48,12 +48,7 @@ class ProfilesAction extends _$ProfilesAction {
   Future<void> autoUpdateProfiles() async {
     final failures = await updateUrlProfiles(
       ref.read(profilesProvider),
-      shouldUpdate: (profile) {
-        final isDue = profile.lastUpdateDate
-            ?.add(profile.autoUpdateDuration)
-            .isBeforeNow;
-        return profile.autoUpdate && isDue != false;
-      },
+      shouldUpdate: isAutoUpdateDue,
     );
     for (final (:profile, :error) in failures) {
       commonPrint.log(
@@ -562,4 +557,13 @@ class ProfilesAction extends _$ProfilesAction {
       );
     }
   }
+}
+
+/// A URL profile is due for an automatic update when its interval has elapsed,
+/// or when it has never recorded an update.
+bool isAutoUpdateDue(Profile profile) {
+  final isDue = profile.lastUpdateDate
+      ?.add(profile.autoUpdateDuration)
+      .isBeforeNow;
+  return profile.autoUpdate && isDue != false;
 }
