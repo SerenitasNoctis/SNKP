@@ -157,7 +157,9 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     fun notifyStopped() {
         scope.launch(Dispatchers.Main) {
             if (!ServiceState.isRunRequested) {
-                channel.invokeMethod("stopped", commandRevision)
+                runCatching {
+                    channel.invokeMethod("stopped", commandRevision)
+                }
             }
         }
     }
@@ -165,7 +167,9 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private fun sendEvent(value: ByteArray) {
         val message = StandardMethodCodec.INSTANCE.encodeMethodCall(MethodCall("event", value))
         scope.launch(Dispatchers.Main) {
-            messenger.send(SERVICE_CHANNEL, message)
+            runCatching {
+                messenger.send(SERVICE_CHANNEL, message)
+            }
         }
     }
 

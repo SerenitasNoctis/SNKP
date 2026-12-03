@@ -84,7 +84,9 @@ class BatteryPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAw
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "requestIgnoreOptimizations" -> requestIgnoreOptimizations { result.success(null) }
+            "requestIgnoreOptimizations" -> requestIgnoreOptimizations {
+                runCatching { result.success(null) }
+            }
             else -> result.notImplemented()
         }
     }

@@ -100,6 +100,8 @@ inline fun <reified T : FlutterPlugin> FlutterEngine.plugin(): T? {
 
 fun MethodChannel.invokeMethodOnMainThread(method: String, arguments: Any? = null) {
     Handler(Looper.getMainLooper()).post {
-        invokeMethod(method, arguments)
+        runCatching {
+            invokeMethod(method, arguments)
+        }
     }
 }
