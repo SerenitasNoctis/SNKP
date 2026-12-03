@@ -64,6 +64,16 @@ class StoreAction extends _$StoreAction {
     for (final error in clearResults.where((error) => error.isNotEmpty)) {
       commonPrint.log(error, logLevel: LogLevel.warning);
     }
+    // The service must not keep the tunnel and its Core alive over data that
+    // is about to be deleted.
+    try {
+      await service?.stop();
+    } catch (error) {
+      commonPrint.log(
+        'Unable to stop service before clearing data: ${compactError(error)}',
+        logLevel: LogLevel.error,
+      );
+    }
     await clearAppData();
     unawaited(ref.read(systemActionProvider.notifier).handleExit(false));
   }

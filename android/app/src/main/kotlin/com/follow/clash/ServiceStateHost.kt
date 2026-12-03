@@ -33,6 +33,7 @@ internal interface ServiceStateHost {
     val runtime: ServiceRuntime?
     val homeDirPath: String
     val sdkInt: Int
+    val isDartReady: Boolean
 
     fun log(message: String)
 
@@ -77,8 +78,14 @@ internal object AndroidServiceStateHost : ServiceStateHost {
     @Volatile
     private var flutterEngine: FlutterEngine? = null
 
+    @Volatile
+    private var dartReady = false
+
     override val scope: CoroutineScope
         get() = GlobalState
+
+    override val isDartReady: Boolean
+        get() = dartReady
 
     override val runtime: ServiceRuntime?
         get() = ServiceController.runtime
@@ -90,13 +97,20 @@ internal object AndroidServiceStateHost : ServiceStateHost {
         get() = android.os.Build.VERSION.SDK_INT
 
     fun attachFlutterEngine(engine: FlutterEngine) {
+        dartReady = false
         flutterEngine = engine
     }
 
     fun detachFlutterEngine(engine: FlutterEngine) {
         if (flutterEngine === engine) {
+            dartReady = false
             flutterEngine = null
         }
+    }
+
+    // Until Dart has registered its channel, a start has to be handled natively instead.
+    fun setDartReady(ready: Boolean) {
+        dartReady = ready
     }
 
     override fun log(message: String) = GlobalState.log(message)

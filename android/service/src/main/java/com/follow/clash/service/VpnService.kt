@@ -22,6 +22,7 @@ import com.follow.clash.service.models.tunOptions
 import com.follow.clash.service.modules.ServiceModules
 import java.net.InetSocketAddress
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.launch
 import android.net.VpnService as SystemVpnService
 
 class VpnService : SystemVpnService(), ManagedService {
@@ -31,11 +32,9 @@ class VpnService : SystemVpnService(), ManagedService {
     private var tunRunning = false
 
     override fun onDestroy() {
-        try {
-            cleanup()
-        } finally {
-            super.onDestroy()
-        }
+        // Core.stopTun waits for a start that holds tunLock; the main thread only returns.
+        GlobalState.launch { cleanup() }
+        super.onDestroy()
     }
 
     private val connectivity by lazy {
@@ -118,8 +117,14 @@ class VpnService : SystemVpnService(), ManagedService {
     }
 
     override fun onRevoke() {
-        stop()
+        stopInBackground()
         notifyVpnRevoked()
+    }
+
+    private fun stopInBackground() {
+        GlobalState.launch {
+            stop()
+        }
     }
 
     private fun handleStart(options: VpnOptions) {

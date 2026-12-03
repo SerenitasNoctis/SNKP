@@ -18,6 +18,8 @@ object ServiceState {
     fun detachFlutterEngine(engine: FlutterEngine) =
         AndroidServiceStateHost.detachFlutterEngine(engine)
 
+    fun setDartReady(ready: Boolean) = AndroidServiceStateHost.setDartReady(ready)
+
     suspend fun handleToggleAction() = machine.handleToggleAction()
 
     suspend fun handleStartAction() = machine.handleStartAction()

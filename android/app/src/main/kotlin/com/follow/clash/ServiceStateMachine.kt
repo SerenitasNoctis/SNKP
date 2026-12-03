@@ -96,7 +96,7 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
         if (isRunRequested) {
             return
         }
-        val tile = host.tile()
+        val tile = if (host.isDartReady) host.tile() else null
         if (tile != null) {
             tile.handleStart()
             return
@@ -146,21 +146,33 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
             options != null &&
             host.runtime?.options == effectiveOptions(options)
 
-    // The intent is claimed before the Core is set up, so a second action that lands meanwhile
-    // toggles this start off instead of racing a second setup against it.
+    // The intent and the setup share one lock, so a second action that lands meanwhile finds the
+    // request already claimed and coalesces instead of racing a second setup against this one.
     private suspend fun startFromPreferences() {
+        val request = startPreparationLock.withLock {
+            if (isRunRequested) null else preparePreferencesStart()
+        } ?: return
+        if (launchStart(request).await() == StartOutcome.FAILED) {
+            host.showToast(START_FAILED_MESSAGE)
+        }
+    }
+
+    private suspend fun preparePreferencesStart(): RunRequest? {
         val request = createRequest(running = true)
         sharedState = host.loadSharedState()
         if (sharedState.setupParams == null || sharedState.vpnOptions == null) {
             host.showToast(MISSING_CONFIG_MESSAGE)
             abandon(request)
-            return
+            return null
+        }
+        if (!isCurrent(request)) {
+            return null
         }
         if (!setupCore()) {
             abandon(request)
-        } else if (launchStart(request).await() == StartOutcome.FAILED) {
-            host.showToast(START_FAILED_MESSAGE)
+            return null
         }
+        return request
     }
 
     private fun launchStart(request: RunRequest): Deferred<StartOutcome> {

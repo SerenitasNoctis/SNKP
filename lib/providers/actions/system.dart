@@ -99,6 +99,16 @@ class SystemAction extends _$SystemAction {
 
   @protected
   Future<void> exitApplication() async {
+    // Android's exit only finishes the activity, so a foreground service would
+    // outlive the app with its tunnel still up.
+    try {
+      await service?.stop();
+    } catch (error) {
+      commonPrint.log(
+        'Unable to stop service on exit: ${compactError(error)}',
+        logLevel: LogLevel.error,
+      );
+    }
     await system.exit();
     windowPort?.forceExit();
   }

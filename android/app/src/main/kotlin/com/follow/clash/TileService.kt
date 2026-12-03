@@ -18,6 +18,9 @@ class TileService : android.service.quicksettings.TileService() {
     override fun onStartListening() {
         super.onStartListening()
         scope?.cancel()
+        // The flow emits its current value once; a qsTile that is not ready for that
+        // emission would otherwise keep the tile outdated until the next state change.
+        updateTile(ServiceState.runState.value)
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { scope ->
             scope.launch {
                 ServiceState.runState.collect(::updateTile)

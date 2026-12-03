@@ -6,6 +6,7 @@ import android.app.Service.STOP_FOREGROUND_REMOVE
 import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import com.follow.clash.common.Components
@@ -50,7 +51,17 @@ internal class NotificationModule(
     private val service: Service,
     private val scope: CoroutineScope,
 ) : ServiceModule {
+    @Volatile
+    private var stopped = false
+
+    private var lastParams: ExtendedNotificationParams? = null
+    private var lastUpdateAt = 0L
+
+    @Synchronized
     override fun start() {
+        stopped = false
+        lastParams = null
+        lastUpdateAt = 0L
         service.ensureNotificationChannel()
         update(ServiceConfig.notificationParams.value.extended)
         scope.launch {
@@ -95,7 +106,7 @@ internal class NotificationModule(
             GlobalState.NOTIFICATION_CHANNEL,
         ).apply {
             setSmallIcon(R.drawable.ic_service)
-            setContentTitle("SNKP")
+            setContentTitle(DEFAULT_TITLE)
             setContentIntent(intent.toPendingIntent)
             setPriority(NotificationCompat.PRIORITY_LOW)
             setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -110,10 +121,26 @@ internal class NotificationModule(
 
     private val stopIntent by lazy { QuickAction.STOP.quickIntent.toPendingIntent }
 
+    // The speed text changes every second while the profile and actions rarely do, so a pure
+    // speed change is posted no more often than the interval; a changed title, stop action or
+    // stop text goes out at once.
+    @Synchronized
     private fun update(params: ExtendedNotificationParams) {
+        if (stopped) return
+        val previous = lastParams
+        val contentChanged = previous == null ||
+            previous.title != params.title ||
+            previous.stopText != params.stopText ||
+            previous.showStopAction != params.showStopAction
+        val now = SystemClock.elapsedRealtime()
+        if (!contentChanged && now - lastUpdateAt < SPEED_UPDATE_INTERVAL_MILLIS) {
+            return
+        }
+        lastParams = params
+        lastUpdateAt = now
         service.startForeground(
             with(notificationBuilder) {
-                setContentTitle(params.title)
+                setContentTitle(params.title.ifBlank { DEFAULT_TITLE })
                 setContentText(params.contentText)
                 clearActions()
                 if (params.showStopAction) {
@@ -124,12 +151,19 @@ internal class NotificationModule(
         )
     }
 
+    @Synchronized
     @Suppress("DEPRECATION")
     override fun stop() {
+        stopped = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             service.stopForeground(STOP_FOREGROUND_REMOVE)
         } else {
             service.stopForeground(true)
         }
+    }
+
+    private companion object {
+        const val DEFAULT_TITLE = "SNKP"
+        const val SPEED_UPDATE_INTERVAL_MILLIS = 2_000L
     }
 }

@@ -108,10 +108,13 @@ private class FakeHost(override val scope: CoroutineScope) : ServiceStateHost {
     var duringSetup: (suspend () -> Unit)? = null
     var beforeStartService: (() -> Unit)? = null
     var lastStartOptions: VpnOptions? = null
+    var dartReady = true
 
     override var runtime: ServiceRuntime? = null
     override val homeDirPath = "/data/user/0/com.follow.clash/files"
     override val sdkInt = 34
+    override val isDartReady: Boolean
+        get() = dartReady
 
     val toasts = mutableListOf<String>()
     val logs = mutableListOf<String>()
@@ -533,6 +536,22 @@ class ServiceStateMachineTest {
 
         assertEquals(1, tile.startCount)
         assertEquals(0, host.setupCalls)
+    }
+
+    @Test
+    fun `handleStartAction sets the core up itself until Dart is ready`() = runTest {
+        val host = FakeHost(backgroundScope)
+        val tile = FakeTile()
+        host.dartReady = false
+        host.tile = tile
+        val machine = ServiceStateMachine(host)
+
+        machine.handleStartAction()
+
+        assertEquals(0, tile.startCount)
+        assertEquals(1, host.setupCalls)
+        assertEquals(1, host.startCalls)
+        assertEquals(RunState.STARTED, machine.runState.value)
     }
 
     @Test

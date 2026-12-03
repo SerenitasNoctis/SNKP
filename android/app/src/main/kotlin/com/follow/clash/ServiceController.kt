@@ -152,6 +152,9 @@ object ServiceController {
                 }
                 GlobalState.log("Background service disconnected: $message")
                 release()
+                // A started service outlives a lost binding; leaving it up would keep the
+                // tunnel running while the app reports it stopped.
+                stopServices()
                 true
             }
             if (wasCurrent) {

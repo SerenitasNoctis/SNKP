@@ -27,12 +27,35 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
 
   @override
   Future<void> onStart() async {
+    // A tile start can arrive before bootstrap has built the providers, where
+    // setRunning() is a no-op and the command would be dropped.
+    if (!ref.read(initProvider)) {
+      await _waitForInit();
+    }
+    if (!mounted) return;
     if (isStart && ref.read(coreStatusProvider) == CoreStatus.connected) {
       return;
     }
     unawaited(ref.read(setupActionProvider.notifier).setRunning(true));
     unawaited(app?.tip(currentAppLocalizations.startVpn));
     super.onStart();
+  }
+
+  Future<void> _waitForInit() {
+    if (ref.read(initProvider)) {
+      return Future.value();
+    }
+    final initialized = Completer<void>();
+    ref.listenManual(
+      initProvider,
+      (_, ready) {
+        if (ready && !initialized.isCompleted) {
+          initialized.complete();
+        }
+      },
+      fireImmediately: true,
+    );
+    return initialized.future;
   }
 
   @override

@@ -47,6 +47,7 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         channel.setMethodCallHandler(null)
         coreChannel.setMethodCallHandler(null)
         scope.cancel()
+        ServiceState.setDartReady(false)
         ServiceController.setEventListener(null)
         GlobalState.setLogSink(null)
     }
@@ -73,7 +74,12 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private fun initialize(result: MethodChannel.Result) {
         NetworkObserver.start()
         ServiceController.setEventListener(::sendEvent)
-            .onSuccess { result.success("") }
+            .onSuccess {
+                // A tile start can be handed to Dart now; its TileManager waits for the
+                // providers before acting. Until then the native side starts from preferences.
+                ServiceState.setDartReady(true)
+                result.success("")
+            }
             .onFailure { error -> result.success(error.message.orEmpty()) }
     }
 
