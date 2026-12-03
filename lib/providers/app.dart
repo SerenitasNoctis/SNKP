@@ -81,7 +81,7 @@ class Requests extends _$Requests with AutoDisposeNotifierMixin {
     if (!ref.mounted) {
       return;
     }
-    this.value = FixedList(maxRequestsLength);
+    value = FixedList(maxRequestsLength);
     ref.read(requestCountProvider.notifier).value = 0;
   }
 
@@ -130,7 +130,7 @@ class DnsQueries extends _$DnsQueries with AutoDisposeNotifierMixin {
     if (!ref.mounted) {
       return;
     }
-    this.value = FixedList(maxDnsQueriesLength);
+    value = FixedList(maxDnsQueriesLength);
     ref.read(dnsQueryCountProvider.notifier).value = 0;
   }
 }
