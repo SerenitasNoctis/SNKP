@@ -22,7 +22,13 @@ class Request {
   }
 
   Request() {
-    dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
+    dio = Dio(
+      BaseOptions(
+        headers: {'User-Agent': browserUa},
+        connectTimeout: connectTimeoutDuration,
+        receiveTimeout: requestReceiveTimeoutDuration,
+      ),
+    );
     _clashDio = Dio();
     _clashDio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
@@ -40,25 +46,45 @@ class Request {
     );
   }
 
-  Future<Response<T>> _download<T>(String url, ResponseType responseType) {
+  Future<Response<T>> _download<T>(
+    String url,
+    ResponseType responseType,
+  ) async {
     final target = downloadTarget(url);
     final cancelToken = CancelToken();
-    return _clashDio
-        .getUri<T>(
-          target.uri,
-          options: Options(responseType: responseType, headers: target.headers),
-          cancelToken: cancelToken,
-        )
-        .timeout(
-          downloadTimeoutDuration,
-          onTimeout: () {
-            cancelToken.cancel();
-            throw DioException.receiveTimeout(
-              timeout: downloadTimeoutDuration,
-              requestOptions: RequestOptions(path: url),
-            );
-          },
+    final stalled = Completer<Response<T>>();
+    // dio starts receiveTimeout only once the connection is open, so a socket
+    // that never answers needs a deadline of its own. It is dropped with the
+    // first chunk: past that receiveTimeout bounds idle gaps, not the whole
+    // transfer.
+    final watchdog = Timer(downloadTimeoutDuration, () {
+      cancelToken.cancel();
+      if (!stalled.isCompleted) {
+        stalled.completeError(
+          DioException.receiveTimeout(
+            timeout: downloadTimeoutDuration,
+            requestOptions: RequestOptions(path: target.uri.toString()),
+          ),
         );
+      }
+    });
+    try {
+      return await Future.any([
+        _clashDio.getUri<T>(
+          target.uri,
+          options: Options(
+            responseType: responseType,
+            headers: target.headers,
+            receiveTimeout: downloadTimeoutDuration,
+          ),
+          cancelToken: cancelToken,
+          onReceiveProgress: (_, _) => watchdog.cancel(),
+        ),
+        stalled.future,
+      ]);
+    } finally {
+      watchdog.cancel();
+    }
   }
 
   Future<Response<Uint8List>> getFileResponseForUrl(String url) async {
@@ -85,8 +111,8 @@ class Request {
     }
   }
 
-  /// Streams a release archive to [path]; the shared download deadline bounds
-  /// a stalled body here rather than the whole transfer a provider download is.
+  /// Streams a release archive to [path]; the download deadline bounds idle
+  /// gaps here rather than the whole transfer.
   Future<Response<dynamic>> downloadToFile(
     String url,
     String path, {
@@ -104,6 +130,7 @@ class Request {
           ...target.headers,
           if (resuming) HttpHeaders.rangeHeader: 'bytes=$startAt-',
         },
+        connectTimeout: connectTimeoutDuration,
         receiveTimeout: downloadTimeoutDuration,
       ),
       // A stopped attempt keeps its bytes, and the next one resumes them.

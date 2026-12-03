@@ -84,6 +84,12 @@ const probeMoveSettleDuration = Duration(milliseconds: 300);
 
 const downloadTimeoutDuration = Duration(seconds: 20);
 
+/// Long enough for a slow mobile outbound, short enough to report a dead one.
+const connectTimeoutDuration = Duration(seconds: 15);
+
+/// The release API answers with a small document, so a stalled body is dead.
+const requestReceiveTimeoutDuration = Duration(seconds: 30);
+
 /// A healthy source answers within a second; past this the outbound is down.
 const outboundIpTimeoutDuration = Duration(seconds: 6);
 
