@@ -564,13 +564,20 @@ final class HelperCoreLease implements CoreProcessLease {
     if (stopOperation != null) {
       return stopOperation;
     }
-    final nextOperation = _stop().onError((
-      Object error,
-      StackTrace stackTrace,
-    ) {
-      _stopOperation = null;
-      Error.throwWithStackTrace(error, stackTrace);
-    });
+    final nextOperation = _stop().then(
+      (result) {
+        // An unconfirmed exit can become confirmed once the orphaned Core
+        // finally leaves, so a later stop has to probe it again.
+        if (!result.exitConfirmed) {
+          _stopOperation = null;
+        }
+        return result;
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        _stopOperation = null;
+        Error.throwWithStackTrace(error, stackTrace);
+      },
+    );
     _stopOperation = nextOperation;
     return nextOperation;
   }
@@ -591,10 +598,20 @@ final class HelperCoreLease implements CoreProcessLease {
       );
       return const CoreProcessStopResult(stopped: false, exitConfirmed: true);
     }
-    return CoreProcessStopResult(
-      stopped: response.stopped,
-      exitConfirmed: true,
-    );
+    if (response.stopped) {
+      return const CoreProcessStopResult(stopped: true, exitConfirmed: true);
+    }
+    // "notRunning" only means this Helper manages no such session; a live
+    // process at the reported pid is an orphan, so its exit is unconfirmed.
+    if (await _livenessProbe(pid)) {
+      commonPrint.log(
+        'Helper no longer manages Core $pid, but the process is still alive; '
+        'session $sessionId remains unconfirmed',
+        logLevel: LogLevel.warning,
+      );
+      return const CoreProcessStopResult(stopped: false, exitConfirmed: false);
+    }
+    return const CoreProcessStopResult(stopped: false, exitConfirmed: true);
   }
 }
 

@@ -1903,8 +1903,8 @@ version marked `+sx` is re-authorized on the next TUN enable.
 In every Flutter build mode `/start` opens the fixed Core executable beside the Helper without write/delete sharing,
 validates it against the SHA256 embedded only in the Helper, and keeps that handle open through process creation.
 `/ping` only compares the requested `coreSha256` with the Helper's embedded value and checks the fixed Core path exists;
-it never hashes the Core. Protocol version 6 (8 on Windows, where the owner check and the browser-origin check arrived
-and an older Helper must be reinstalled) uses 32-character lowercase-hex session ownership:
+it never hashes the Core. Protocol version 7 (8 on Windows, where the owner check and the browser-origin check
+arrived; Linux moved the Core socket to the user runtime directory) uses 32-character lowercase-hex session ownership:
 
 - `GET /ping?coreSha256=...` returns the current Helper executable path with `x-flclash-helper-protocol` when the
   requested SHA matches.
@@ -1931,7 +1931,9 @@ connection through the TCP table to the process holding its client end and drops
 owner SID the service was registered with. The Windows Core runs as SYSTEM and dials whatever pipe `/start` names, so
 without that check any local account would host a SYSTEM Core. What no per-connection check closes is a process that
 runs as the owner itself, on either platform. Lifecycle safety also comes from the fixed executable/hash, the strict
-address namespace (`\\.\pipe\FlClashCore_<32 hex>` on Windows, `/tmp/FlClashSocket_<digits>.sock` on Linux), the session-scoped stop
+address namespace (`\\.\pipe\FlClashCore_<32 hex>` on Windows, `$XDG_RUNTIME_DIR/FlClashSocket_<32 hex>.sock`
+on Linux with `/tmp` as the fallback), the session-scoped stop
 contract, Dart-side peer-PID verification on Windows and, on Unix, the Core socket that `plugins/rust_api` sets to
 mode `0600` so only the owning user (and the root-effective Core) can connect. When the Helper service itself shuts
-down, it unconditionally stops the Core process it owns; under systemd the unit's control group does the same.
+down, it unconditionally stops the Core process it owns; under systemd the unit's control group does the same, and on
+Linux the Core is also armed with `PR_SET_PDEATHSIG` so an abruptly killed Helper sends it `SIGTERM`.

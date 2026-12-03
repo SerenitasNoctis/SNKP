@@ -45,14 +45,14 @@ const LISTEN_PORT: u16 = 47890;
 #[cfg(not(target_os = "linux"))]
 const CORE_PIPE_PREFIX: &str = r"\\.\pipe\FlClashCore_";
 #[cfg(target_os = "linux")]
-const CORE_SOCKET_PREFIX: &str = "/tmp/FlClashSocket_";
+const CORE_SOCKET_NAME_PREFIX: &str = "FlClashSocket_";
 #[cfg(target_os = "linux")]
 const CORE_SOCKET_SUFFIX: &str = ".sock";
 const PROTOCOL_VERSION_HEADER: &str = "x-flclash-helper-protocol";
 #[cfg(windows)]
 const PROTOCOL_VERSION: &str = "8";
 #[cfg(not(windows))]
-const PROTOCOL_VERSION: &str = "6";
+const PROTOCOL_VERSION: &str = "7";
 const EXPECTED_CORE_SHA256: &str = env!("CORE_SHA256");
 const LOG_CAPACITY: usize = 100;
 const MAX_REQUEST_BODY_BYTES: u64 = 4096;
@@ -241,9 +241,65 @@ impl VerifiedCore {
             .current_dir(&self.directory)
             .stderr(Stdio::piped())
             .arg(address);
-        #[cfg(target_os = "linux")]
-        adopt_core_owner(&mut command)?;
-        command.spawn()
+        spawn_core(command)
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn spawn_core(mut command: Command) -> Result<Child, Error> {
+    adopt_core_owner(&mut command)?;
+    core_spawner::spawn(command)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn spawn_core(mut command: Command) -> Result<Child, Error> {
+    command.spawn()
+}
+
+/// `PR_SET_PDEATHSIG` follows the thread that forked the Core, and tokio
+/// retires an idle blocking thread after ten seconds. Spawning through one
+/// thread that lives as long as the Helper keeps that parent thread alive.
+#[cfg(target_os = "linux")]
+mod core_spawner {
+    use std::io;
+    use std::process::{Child, Command};
+    use std::sync::mpsc::{self, Sender};
+    use std::sync::{Mutex, PoisonError};
+
+    struct SpawnRequest {
+        command: Command,
+        reply: Sender<io::Result<Child>>,
+    }
+
+    static SPAWNER: Mutex<Option<Sender<SpawnRequest>>> = Mutex::new(None);
+
+    pub(super) fn spawn(command: Command) -> io::Result<Child> {
+        let sender = spawner()?;
+        let (reply, response) = mpsc::channel::<io::Result<Child>>();
+        sender
+            .send(SpawnRequest { command, reply })
+            .map_err(|_| io::Error::other("Core spawner thread has ended"))?;
+        response
+            .recv()
+            .map_err(|_| io::Error::other("Core spawner thread did not answer"))?
+    }
+
+    fn spawner() -> io::Result<Sender<SpawnRequest>> {
+        let mut spawner = SPAWNER.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(sender) = spawner.as_ref() {
+            return Ok(sender.clone());
+        }
+        let (sender, receiver) = mpsc::channel::<SpawnRequest>();
+        std::thread::Builder::new()
+            .name("core-spawner".into())
+            .spawn(move || {
+                while let Ok(mut request) = receiver.recv() {
+                    let result = request.command.spawn();
+                    let _ = request.reply.send(result);
+                }
+            })?;
+        *spawner = Some(sender.clone());
+        Ok(sender)
     }
 }
 
@@ -254,11 +310,21 @@ fn adopt_core_owner(command: &mut Command) -> Result<(), Error> {
     use std::os::unix::process::CommandExt;
 
     let (uid, gid) = super::linux::core_owner()?;
+    let parent = std::process::id() as libc::pid_t;
     // SAFETY: async-signal-safe calls touching only this child, before exec.
     unsafe {
         command.pre_exec(move || {
             if libc::setresgid(gid, 0, 0) != 0 || libc::setresuid(uid, 0, 0) != 0 {
                 return Err(Error::last_os_error());
+            }
+            // Arm it after the credential switch so that path cannot clear it.
+            if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) != 0 {
+                return Err(Error::last_os_error());
+            }
+            // The parent can die between fork and the call above, in which
+            // case no death signal is ever armed.
+            if libc::getppid() != parent {
+                return Err(Error::from_raw_os_error(libc::ESRCH));
             }
             Ok(())
         });
@@ -325,13 +391,16 @@ fn is_allowed_core_address(address: &str) -> bool {
 
 #[cfg(target_os = "linux")]
 fn is_allowed_core_address(address: &str) -> bool {
-    let Some(suffix) = address.strip_prefix(CORE_SOCKET_PREFIX) else {
+    let path = Path::new(address);
+    if !path.is_absolute() {
+        return false;
+    }
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
         return false;
     };
-    let Some(digits) = suffix.strip_suffix(CORE_SOCKET_SUFFIX) else {
-        return false;
-    };
-    !digits.is_empty() && digits.len() <= 10 && digits.bytes().all(|byte| byte.is_ascii_digit())
+    name.strip_prefix(CORE_SOCKET_NAME_PREFIX)
+        .and_then(|id| id.strip_suffix(CORE_SOCKET_SUFFIX))
+        .is_some_and(is_valid_session_id)
 }
 
 fn is_valid_session_id(value: &str) -> bool {
@@ -875,7 +944,8 @@ mod tests {
     #[cfg(not(target_os = "linux"))]
     const ALLOWED_CORE_ADDRESS: &str = r"\\.\pipe\FlClashCore_0123456789abcdef0123456789abcdef";
     #[cfg(target_os = "linux")]
-    const ALLOWED_CORE_ADDRESS: &str = "/tmp/FlClashSocket_4821.sock";
+    const ALLOWED_CORE_ADDRESS: &str =
+        "/tmp/FlClashSocket_0123456789abcdef0123456789abcdef.sock";
 
     fn spawn_placeholder_core() -> Child {
         #[cfg(windows)]
@@ -920,7 +990,7 @@ mod tests {
 
     #[test]
     fn protocol_uses_lowercase_session_ownership() {
-        assert_eq!(PROTOCOL_VERSION, if cfg!(windows) { "8" } else { "6" });
+        assert_eq!(PROTOCOL_VERSION, if cfg!(windows) { "8" } else { "7" });
         assert!(is_valid_session_id("0123456789abcdef0123456789abcdef"));
         assert!(!is_valid_session_id("ABCDEF0123456789abcdef0123456789"));
         assert!(!is_valid_session_id("0123456789abcdef"));
@@ -1281,6 +1351,41 @@ mod tests {
         assert_eq!(status.signal(), Some(libc::SIGKILL));
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_core_outlives_the_thread_that_requested_the_spawn() {
+        use std::os::unix::process::CommandExt;
+
+        let mut command = Command::new("sleep");
+        command
+            .arg("30")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        // The same setting `adopt_core_owner` arms: forked directly by the
+        // requesting thread, the child would die as soon as that thread joined.
+        unsafe {
+            command.pre_exec(|| {
+                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) != 0 {
+                    return Err(Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
+        let mut child = std::thread::spawn(move || super::core_spawner::spawn(command))
+            .join()
+            .expect("spawner thread")
+            .expect("spawn Core");
+
+        thread::sleep(Duration::from_millis(100));
+
+        assert!(
+            child.try_wait().unwrap().is_none(),
+            "Core died with the thread that requested it"
+        );
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+
     #[cfg(windows)]
     #[test]
     fn closing_the_job_takes_the_core_down_with_the_helper() {
@@ -1496,13 +1601,28 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn only_accepts_random_core_socket_namespace() {
-        assert!(is_allowed_core_address("/tmp/FlClashSocket_4821.sock"));
+        assert!(is_allowed_core_address(
+            "/tmp/FlClashSocket_0123456789abcdef0123456789abcdef.sock"
+        ));
+        assert!(is_allowed_core_address(
+            "/run/user/1000/FlClashSocket_0123456789abcdef0123456789abcdef.sock"
+        ));
         assert!(!is_allowed_core_address("/tmp/FlClashSocket_.sock"));
-        assert!(!is_allowed_core_address("/tmp/FlClashSocket_4821"));
-        assert!(!is_allowed_core_address("/tmp/Other_4821.sock"));
+        assert!(!is_allowed_core_address(
+            "/tmp/FlClashSocket_0123456789abcdef0123456789abcdef"
+        ));
+        assert!(!is_allowed_core_address(
+            "/tmp/Other_0123456789abcdef0123456789abcdef.sock"
+        ));
         assert!(!is_allowed_core_address("/tmp/FlClashSocket_../x.sock"));
         assert!(!is_allowed_core_address(
-            "/tmp/FlClashSocket_12345678901.sock"
+            "/tmp/FlClashSocket_0123456789ABCDEF0123456789abcdef.sock"
+        ));
+        assert!(!is_allowed_core_address(
+            "/tmp/FlClashSocket_0123456789abcdef0123456789abcde.sock"
+        ));
+        assert!(!is_allowed_core_address(
+            "FlClashSocket_0123456789abcdef0123456789abcdef.sock"
         ));
     }
 

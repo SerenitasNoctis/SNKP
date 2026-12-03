@@ -195,7 +195,7 @@ void main() {
         });
       }),
     );
-    final launcher = HelperLauncher(client);
+    final launcher = HelperLauncher(client, livenessProbe: (_) async => false);
     final lease = await launcher.start(
       sessionId: _sessionId,
       address: 'test-address',
@@ -212,8 +212,47 @@ void main() {
     expect(result.exitConfirmed, isTrue);
   });
 
+  test(
+    'Helper lease leaves a notRunning Core unconfirmed while it is alive',
+    () async {
+      final probedPids = <int>[];
+      final client = _client(
+        _ResponseAdapter((options) {
+          if (options.path.endsWith('/start')) {
+            return _jsonResponse({'sessionId': _sessionId, 'pid': 6456});
+          }
+          return _jsonResponse({
+            'sessionId': _sessionId,
+            'stopped': false,
+            'reason': 'notRunning',
+          });
+        }),
+      );
+      final launcher = HelperLauncher(
+        client,
+        livenessProbe: (pid) async {
+          probedPids.add(pid);
+          return true;
+        },
+      );
+      final lease = await launcher.start(
+        sessionId: _sessionId,
+        address: 'test-address',
+      );
+
+      final result = await lease.stop(const Duration(seconds: 1));
+      final repeated = await lease.stop(const Duration(seconds: 1));
+
+      expect(probedPids, [6456, 6456]);
+      expect(result.stopped, isFalse);
+      expect(result.exitConfirmed, isFalse);
+      expect(repeated, result);
+    },
+  );
+
   test('Helper lease retries stop after a transport failure', () async {
     var stopRequests = 0;
+    var probes = 0;
     final client = _client(
       _ResponseAdapter((options) {
         if (options.path.endsWith('/start')) {
@@ -233,7 +272,10 @@ void main() {
         });
       }),
     );
-    final launcher = HelperLauncher(client, livenessProbe: (_) async => true);
+    final launcher = HelperLauncher(
+      client,
+      livenessProbe: (_) async => probes++ == 0,
+    );
     final lease = await launcher.start(
       sessionId: _sessionId,
       address: 'test-address',
@@ -367,7 +409,7 @@ void main() {
     },
   );
 
-  test('ping requires protocol 6 and the expected Helper path', () async {
+  test('ping requires the expected protocol and Helper path', () async {
     final adapter = _ResponseAdapter((options) {
       expect(options.queryParameters, {'coreSha256': _coreSha256});
       return ResponseBody.fromString(

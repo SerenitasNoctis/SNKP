@@ -19,15 +19,22 @@ const coreManifestName = 'manifest.json';
 const browserUa =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const packageName = 'com.follow.clash';
-final unixSocketPath = '/tmp/FlClashSocket_${Random().nextInt(10000)}.sock';
-final windowsPipeName = '\\\\.\\pipe\\FlClashCore_${_randomPipeId()}';
+
+/// `$XDG_RUNTIME_DIR` is a private per-user directory, so another account can
+/// neither guess nor take the socket entry; `/tmp` is the fallback where the
+/// session manager does not export it.
+final unixSocketPath =
+    '${_unixSocketDirectory()}/FlClashSocket_${_randomName()}.sock';
+final windowsPipeName = '\\\\.\\pipe\\FlClashCore_${_randomName()}';
 const helperPort = 47890;
 const helperPortKey =
     'SYSTEM\\CurrentControlSet\\Services\\$appHelperService\\Runtime';
 const helperPortValue = 'Port';
 const helperSocketPath = '/run/flclash/helper.sock';
 const helperProtocolVersionHeader = 'x-flclash-helper-protocol';
-final helperProtocolVersion = Platform.isWindows ? '8' : '6';
+// Version 7 moved the Linux Core socket to the user runtime directory; an older
+// Helper validates the old name and has to be reinstalled.
+final helperProtocolVersion = Platform.isWindows ? '8' : '7';
 const maxTextScale = 1.4;
 const minTextScale = 0.8;
 
@@ -37,7 +44,19 @@ const safeModeBuild = bool.fromEnvironment('SAFE_MODE');
 
 const disclaimerVersion = 1;
 
-String _randomPipeId() {
+String _unixSocketDirectory() {
+  final runtimeDir = Platform.environment['XDG_RUNTIME_DIR'];
+  if (runtimeDir == null ||
+      runtimeDir.isEmpty ||
+      !Directory(runtimeDir).existsSync()) {
+    return '/tmp';
+  }
+  return runtimeDir.endsWith('/')
+      ? runtimeDir.substring(0, runtimeDir.length - 1)
+      : runtimeDir;
+}
+
+String _randomName() {
   final random = Random.secure();
   return List.generate(
     16,
@@ -113,6 +132,12 @@ const maxConcurrentImports = 4;
 const maxConcurrentIconLoads = 8;
 
 const renderThrottleDuration = Duration(milliseconds: 300);
+
+/// Larger payloads are decoded in an isolate, so a flood of Core events does
+/// not spend the UI isolate's frame budget on JSON.
+const isolateDecodeThreshold = 51200;
+
+const maxQueuedCoreEvents = 8192;
 
 /// A check lands a batch every [renderThrottleDuration]; the saved copy
 /// follows slower so a wave writes once instead of per batch.

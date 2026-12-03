@@ -70,11 +70,26 @@ pub(super) fn core_owner() -> Result<(u32, u32), Error> {
 
 pub(super) fn ensure_owner_socket(address: &str) -> Result<(), Error> {
     let owner = owner_from_env().map_err(Error::other)?;
-    let metadata = fs::symlink_metadata(address)?;
+    let path = Path::new(address);
+    let metadata = fs::symlink_metadata(path)?;
     if !metadata.file_type().is_socket() || metadata.uid() != owner.uid {
         return Err(Error::other(
             "Core address is not a socket owned by the Helper owner",
         ));
+    }
+    // The fallback stays in the sticky `/tmp`; a runtime-dir address has to sit
+    // in a directory only its owner can modify, or another account could
+    // replace the socket between this check and the Core's connect.
+    let parent = path
+        .parent()
+        .ok_or_else(|| Error::other("Core address has no parent directory"))?;
+    if parent != Path::new("/tmp") {
+        let directory = fs::metadata(parent)?;
+        if !directory.is_dir() || directory.uid() != owner.uid || directory.mode() & 0o022 != 0 {
+            return Err(Error::other(
+                "Core address is not in a private directory owned by the Helper owner",
+            ));
+        }
     }
     Ok(())
 }
