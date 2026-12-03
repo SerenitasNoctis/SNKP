@@ -125,6 +125,7 @@ String _assetUrl(Uri uri) {
 }
 
 const _releaseDownloadAttempts = 3;
+const _releaseDownloadBackoff = Duration(milliseconds: 400);
 const _latestUpdateVersion = 'latest';
 final _unsafeUpdateVersionPattern = RegExp(r'[^0-9A-Za-z._-]');
 
@@ -172,12 +173,12 @@ Future<File> downloadReleaseAsset(
   }
   await _pruneUpdates(directory);
   final part = File('${file.path}.part');
-  DioException? failure;
+  Object? lastFailure;
   for (var attempt = 0; attempt < _releaseDownloadAttempts; attempt++) {
+    if (attempt > 0) {
+      await _releaseBackoff(attempt, cancelToken);
+    }
     final startAt = await _lengthOf(part);
-    // What the host says the whole archive is. The release page names its
-    // archives without a size or a digest, so this length is what a finished
-    // transfer is checked against.
     var expectedTotal = -1;
     try {
       final response = await request.downloadToFile(
@@ -192,10 +193,12 @@ Future<File> downloadReleaseAsset(
           onDownloadProgress?.call(received, total);
         },
       );
-      // A server that ignores the Range answers 200, and the appended tail
-      // would corrupt the archive.
+      // A 200 to a Range request would append a whole archive to the part.
       if (startAt > 0 && response.statusCode == HttpStatus.ok) {
         await part.delete();
+        lastFailure = StateError(
+          'The host ignored the range for ${asset.name}',
+        );
         continue;
       }
       if (!await _matchesRelease(
@@ -205,6 +208,9 @@ Future<File> downloadReleaseAsset(
         onVerifyProgress: onVerifyProgress,
       )) {
         await part.delete();
+        lastFailure = StateError(
+          'The archive of ${asset.name} did not match the release',
+        );
         continue;
       }
       await part.rename(file.path);
@@ -213,21 +219,47 @@ Future<File> downloadReleaseAsset(
       if (cancelToken?.isCancelled ?? false) {
         rethrow;
       }
-      // A part the host refuses to resume — a leftover longer than the
-      // archive, a file that changed between attempts — would make every
-      // later attempt send the same rejected range, so it starts over.
+      // A 416 may mean the part was already finished and needs verifying.
       if (error.response?.statusCode ==
           HttpStatus.requestedRangeNotSatisfiable) {
+        if (_hasPublishedIntegrity(asset) &&
+            await _matchesRelease(
+              part,
+              asset,
+              onVerifyProgress: onVerifyProgress,
+            )) {
+          await part.rename(file.path);
+          return file;
+        }
         await part.delete();
+        lastFailure = StateError(
+          'The host refused to resume ${asset.name}; the archive changed',
+        );
         continue;
       }
-      failure = error;
+      lastFailure = error;
     }
   }
-  if (failure != null) {
-    throw failure;
+  if (lastFailure is Error) {
+    throw lastFailure;
+  }
+  if (lastFailure is Exception) {
+    throw lastFailure;
   }
   throw StateError('The archive of ${asset.name} did not match the release');
+}
+
+bool _hasPublishedIntegrity(ReleaseAsset asset) {
+  return asset.size != null || asset.sha256 != null;
+}
+
+Future<void> _releaseBackoff(int attempt, CancelToken? cancelToken) async {
+  final delay = _releaseDownloadBackoff * attempt;
+  if (cancelToken == null) {
+    await Future<void>.delayed(delay);
+    return;
+  }
+  await Future.any([Future<void>.delayed(delay), cancelToken.whenCancel]);
 }
 
 Future<String> fileSha256(

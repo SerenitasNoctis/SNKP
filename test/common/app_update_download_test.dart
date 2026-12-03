@@ -320,6 +320,21 @@ void main() {
     expect(await part.exists(), isFalse);
   });
 
+  test('takes a finished part the host refuses to resume', () async {
+    final directory = await versionDirectoryOf('v1.0.6');
+    final part = File(
+      p.join(directory.path, 'FlClash-1.0.6-linux-amd64.AppImage.part'),
+    );
+    await part.writeAsBytes(bytes);
+    host.refusesRange = true;
+
+    final file = await downloadReleaseAsset(assetFor(), version: 'v1.0.6');
+
+    expect(host.ranges, ['bytes=${bytes.length}-']);
+    expect(await file.readAsBytes(), bytes);
+    expect(await part.exists(), isFalse);
+  });
+
   test('refuses an archive that does not match the digest', () async {
     final otherDigest = _digestOf(List<int>.filled(bytes.length, 7));
 

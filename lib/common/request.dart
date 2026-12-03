@@ -10,9 +10,15 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+// ECONNREFUSED on Linux, Android and macOS; WSAECONNREFUSED on Windows.
+const _connectionRefusedErrnos = {61, 111, 10061};
+
 class Request {
+  // Metadata and release traffic: always verifies the certificate.
   late final Dio dio;
   late final Dio _clashDio;
+  late final Dio _directDio;
+  late final Dio _updateDirectDio;
   String? userAgent;
 
   ProviderReader? _read;
@@ -22,35 +28,110 @@ class Request {
   }
 
   Request() {
-    dio = Dio(
-      BaseOptions(
-        headers: {'User-Agent': browserUa},
-        connectTimeout: connectTimeoutDuration,
-        receiveTimeout: requestReceiveTimeoutDuration,
-      ),
+    dio = _createDio(
+      verifyCertificate: true,
+      options: _metadataOptions(),
     );
-    _clashDio = Dio();
-    _clashDio.httpClientAdapter = IOHttpClientAdapter(
+    _clashDio = _createDio();
+    _directDio = _createDio(direct: true);
+    _updateDirectDio = _createDio(
+      direct: true,
+      verifyCertificate: true,
+      options: _metadataOptions(),
+    );
+  }
+
+  static BaseOptions _metadataOptions() {
+    return BaseOptions(
+      headers: {'User-Agent': browserUa},
+      connectTimeout: connectTimeoutDuration,
+      receiveTimeout: requestReceiveTimeoutDuration,
+    );
+  }
+
+  Dio _createDio({
+    BaseOptions? options,
+    bool direct = false,
+    bool verifyCertificate = false,
+  }) {
+    final dio = options == null ? Dio() : Dio(options);
+    dio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
         final client = HttpClient();
         client.findProxy = (Uri uri) {
           client.userAgent = globalState.ua;
+          if (direct) {
+            return 'DIRECT';
+          }
           final read = _read;
           if (read == null) {
             return 'DIRECT';
           }
           return FlClashHttpOverrides.findProxyForReader(read, uri);
         };
+        if (verifyCertificate) {
+          // The global overrides accept any certificate when the check is off.
+          client.badCertificateCallback = (_, _, _) => false;
+        }
         return client;
       },
     );
+    return dio;
+  }
+
+  bool _shouldRetryDirect(Uri uri, DioException error) {
+    if (error.type != DioExceptionType.connectionError) {
+      return false;
+    }
+    final cause = error.error;
+    final refused = switch (cause) {
+      final SocketException socket => _connectionRefusedErrnos.contains(
+        socket.osError?.errorCode,
+      ),
+      _ => error.message?.contains('Connection refused') ?? false,
+    };
+    if (!refused) {
+      return false;
+    }
+    final read = _read;
+    if (read == null) {
+      return false;
+    }
+    return FlClashHttpOverrides.findProxyForReader(read, uri) != 'DIRECT';
+  }
+
+  bool _retryDirect(Uri uri, DioException error, {bool direct = false}) {
+    if (direct || !_shouldRetryDirect(uri, error)) {
+      return false;
+    }
+    commonPrint.log(
+      'local proxy refused ${uri.host}, retrying direct',
+      logLevel: LogLevel.debug,
+    );
+    return true;
+  }
+
+  Future<Response<T>> _updateRequest<T>(
+    Uri uri,
+    Future<Response<T>> Function(Dio client) send,
+  ) async {
+    try {
+      return await send(dio);
+    } on DioException catch (error) {
+      if (!_retryDirect(uri, error)) {
+        rethrow;
+      }
+      return send(_updateDirectDio);
+    }
   }
 
   Future<Response<T>> _download<T>(
     String url,
-    ResponseType responseType,
-  ) async {
+    ResponseType responseType, {
+    bool direct = false,
+  }) async {
     final target = downloadTarget(url);
+    final dio = direct ? _directDio : _clashDio;
     final cancelToken = CancelToken();
     final stalled = Completer<Response<T>>();
     // dio starts receiveTimeout only once the connection is open, so a socket
@@ -70,7 +151,7 @@ class Request {
     });
     try {
       return await Future.any([
-        _clashDio.getUri<T>(
+        dio.getUri<T>(
           target.uri,
           options: Options(
             responseType: responseType,
@@ -82,6 +163,11 @@ class Request {
         ),
         stalled.future,
       ]);
+    } on DioException catch (error) {
+      if (!_retryDirect(target.uri, error, direct: direct)) {
+        rethrow;
+      }
+      return _download<T>(url, responseType, direct: true);
     } finally {
       watchdog.cancel();
     }
@@ -113,6 +199,7 @@ class Request {
 
   /// Streams a release archive to [path]; the download deadline bounds idle
   /// gaps here rather than the whole transfer.
+  /// The archive always verifies the certificate.
   Future<Response<dynamic>> downloadToFile(
     String url,
     String path, {
@@ -120,30 +207,62 @@ class Request {
     void Function(int received, int total)? onReceiveProgress,
     CancelToken? cancelToken,
   }) {
+    return _downloadToFile(
+      url,
+      path,
+      startAt: startAt,
+      onReceiveProgress: onReceiveProgress,
+      cancelToken: cancelToken,
+    );
+  }
+
+  Future<Response<dynamic>> _downloadToFile(
+    String url,
+    String path, {
+    required int startAt,
+    void Function(int received, int total)? onReceiveProgress,
+    CancelToken? cancelToken,
+    bool direct = false,
+  }) async {
     final target = downloadTarget(url);
     final resuming = startAt > 0;
-    return _clashDio.downloadUri(
-      target.uri,
-      path,
-      options: Options(
-        headers: {
-          ...target.headers,
-          if (resuming) HttpHeaders.rangeHeader: 'bytes=$startAt-',
-        },
-        connectTimeout: connectTimeoutDuration,
-        receiveTimeout: downloadTimeoutDuration,
-      ),
-      // A stopped attempt keeps its bytes, and the next one resumes them.
-      deleteOnError: false,
-      fileAccessMode: resuming ? FileAccessMode.append : FileAccessMode.write,
-      cancelToken: cancelToken,
-      onReceiveProgress: onReceiveProgress == null
-          ? null
-          : (count, total) => onReceiveProgress(
-              startAt + count,
-              total < 0 ? -1 : startAt + total,
-            ),
-    );
+    try {
+      return await (direct ? _updateDirectDio : dio).downloadUri(
+        target.uri,
+        path,
+        options: Options(
+          headers: {
+            ...target.headers,
+            if (resuming) HttpHeaders.rangeHeader: 'bytes=$startAt-',
+          },
+          connectTimeout: connectTimeoutDuration,
+          receiveTimeout: downloadTimeoutDuration,
+        ),
+        // A stopped attempt keeps its bytes, and the next one resumes them.
+        deleteOnError: false,
+        fileAccessMode: resuming ? FileAccessMode.append : FileAccessMode.write,
+        cancelToken: cancelToken,
+        onReceiveProgress: onReceiveProgress == null
+            ? null
+            : (count, total) => onReceiveProgress(
+                startAt + count,
+                total < 0 ? -1 : startAt + total,
+              ),
+      );
+    } on DioException catch (error) {
+      // A resumed part may already hold bytes; its caller recomputes the range.
+      if (resuming || !_retryDirect(target.uri, error, direct: direct)) {
+        rethrow;
+      }
+      return _downloadToFile(
+        url,
+        path,
+        startAt: startAt,
+        onReceiveProgress: onReceiveProgress,
+        cancelToken: cancelToken,
+        direct: true,
+      );
+    }
   }
 
   /// Null when this build is current; throws when GitHub cannot be asked.
@@ -161,10 +280,16 @@ class Request {
   /// costs the changelog of the dialog but not the download.
   @visibleForTesting
   Future<Map<String, dynamic>> latestRelease() async {
+    final api = Uri.parse(
+      'https://api.github.com/repos/$repository/releases/latest',
+    );
     try {
-      final response = await dio.get<Map<String, dynamic>>(
-        'https://api.github.com/repos/$repository/releases/latest',
-        options: Options(responseType: ResponseType.json),
+      final response = await _updateRequest(
+        api,
+        (client) => client.get<Map<String, dynamic>>(
+          api.toString(),
+          options: Options(responseType: ResponseType.json),
+        ),
       );
       return response.data!;
     } on DioException catch (error) {
@@ -173,11 +298,15 @@ class Request {
         logLevel: LogLevel.warning,
       );
     }
-    final response = await dio.get<void>(
-      'https://github.com/$repository/releases/latest',
-      options: Options(
-        followRedirects: false,
-        validateStatus: (status) => status != null && status < 400,
+    final page = Uri.parse('https://github.com/$repository/releases/latest');
+    final response = await _updateRequest(
+      page,
+      (client) => client.get<void>(
+        page.toString(),
+        options: Options(
+          followRedirects: false,
+          validateStatus: (status) => status != null && status < 400,
+        ),
       ),
     );
     final location = response.headers.value(HttpHeaders.locationHeader);
@@ -194,10 +323,17 @@ class Request {
   /// The release page lists every archive the release published, so the update
   /// still finds its download while the API cannot be asked.
   Future<List<Map<String, dynamic>>?> _releasePageAssets(String tag) async {
+    final uri = Uri.parse(
+      'https://github.com/$repository/releases/expanded_assets/'
+      '${Uri.encodeComponent(tag)}',
+    );
     try {
-      final response = await dio.get<String>(
-        'https://github.com/$repository/releases/expanded_assets/${Uri.encodeComponent(tag)}',
-        options: Options(responseType: ResponseType.plain),
+      final response = await _updateRequest(
+        uri,
+        (client) => client.get<String>(
+          uri.toString(),
+          options: Options(responseType: ResponseType.plain),
+        ),
       );
       final assets = releaseAssetsFromPage(response.data ?? '', tag: tag);
       return assets.isEmpty ? null : assets;

@@ -354,7 +354,7 @@ final class _LoadedListener with CoreEventListener {
   final Completer<String> loaded = Completer<String>();
 
   @override
-  void onLoaded(String providerName) {
+  Future<void> onLoaded(String providerName) async {
     loaded.complete(providerName);
   }
 }

@@ -12,7 +12,7 @@ class _RecordingListener with CoreEventListener {
   final List<Map<String, RequestTraffic>> requestTraffic = [];
 
   @override
-  void onLoaded(String providerName) {
+  Future<void> onLoaded(String providerName) async {
     loaded.add(providerName);
     onLoadedCallback?.call();
   }

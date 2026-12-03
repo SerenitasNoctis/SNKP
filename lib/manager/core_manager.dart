@@ -134,8 +134,12 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   void onLog(Log log) {
-    ref.read(logsProvider.notifier).add(log);
-    if (log.logLevel == LogLevel.error) {
+    final visible = ref.read(appVisibleProvider);
+    // Hidden, only the counters matter unless the log panel was turned on.
+    if (visible || ref.read(appSettingProvider).openLogs) {
+      ref.read(logsProvider.notifier).add(log);
+    }
+    if (visible && log.logLevel == LogLevel.error) {
       throttler.call(
         FunctionTag.coreErrorNotifier,
         () => dialogs.showNotifier(log.payload, level: MessageLevel.error),
@@ -173,43 +177,57 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   }
 
   @override
-  void onRequest(TrackerInfo trackerInfo) async {
-    ref.read(requestsProvider.notifier).addRequest(trackerInfo);
+  void onRequest(TrackerInfo trackerInfo) {
     ref.read(requestCountProvider.notifier).update((count) => count + 1);
+    if (ref.read(appVisibleProvider)) {
+      ref.read(requestsProvider.notifier).addRequest(trackerInfo);
+    }
     super.onRequest(trackerInfo);
   }
 
   @override
   void onRequestTraffic(Map<String, RequestTraffic> traffic) {
-    ref.read(requestsProvider.notifier).updateTraffic(traffic);
+    if (ref.read(appVisibleProvider)) {
+      ref.read(requestsProvider.notifier).updateTraffic(traffic);
+    }
     super.onRequestTraffic(traffic);
   }
 
   @override
   void onDns(DnsQuery dnsQuery) {
-    ref.read(dnsQueriesProvider.notifier).addQuery(dnsQuery);
     ref.read(dnsQueryCountProvider.notifier).update((count) => count + 1);
+    if (ref.read(appVisibleProvider)) {
+      ref.read(dnsQueriesProvider.notifier).addQuery(dnsQuery);
+    }
     super.onDns(dnsQuery);
   }
 
   @override
   Future<void> onLoaded(String providerName) async {
-    final provider = await _core.getExternalProvider(providerName);
-    if (!mounted) {
-      return;
-    }
-    ref.read(providersProvider.notifier).setProvider(provider);
-    debouncer.call(FunctionTag.loadedProvider, () async {
+    try {
+      final provider = await _core.getExternalProvider(providerName);
       if (!mounted) {
         return;
       }
-      ref.read(proxiesActionProvider.notifier).updateGroupsDebounce();
-    }, duration: renderThrottleDuration);
-    super.onLoaded(providerName);
+      ref.read(providersProvider.notifier).setProvider(provider);
+      debouncer.call(FunctionTag.loadedProvider, () async {
+        if (!mounted) {
+          return;
+        }
+        ref.read(proxiesActionProvider.notifier).updateGroupsDebounce();
+      }, duration: renderThrottleDuration);
+    } catch (error) {
+      commonPrint.log(
+        'getExternalProvider $providerName failed: ${compactError(error)}',
+        logLevel: coreFailureLogLevel(error),
+      );
+    } finally {
+      await super.onLoaded(providerName);
+    }
   }
 
   @override
-  Future<void> onCrash(String message) async {
+  void onCrash(String message) {
     if (!mounted) {
       return;
     }

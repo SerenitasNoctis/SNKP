@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/http.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -41,12 +42,16 @@ void main() {
     List<String> excludeSSIDs = const [],
     int mixedPort = 7890,
     bool checkCertificate = true,
+    bool connected = true,
   }) {
     final container = ProviderContainer(
       overrides: [excludeSSIDsProvider.overrideWithValue(excludeSSIDs)],
     );
     addTearDown(container.dispose);
     container.read(runTimeProvider.notifier).value = running ? 1 : null;
+    container.read(coreStatusProvider.notifier).value = connected
+        ? CoreStatus.connected
+        : CoreStatus.connecting;
     container.read(currentSSIDProvider.notifier).value = currentSsid;
     container.read(patchClashConfigProvider.notifier).value =
         const PatchClashConfig().copyWith(mixedPort: mixedPort);
@@ -74,7 +79,7 @@ void main() {
 
     expect(
       FlClashHttpOverrides.findProxyFor(container, remote),
-      'PROXY localhost:7891',
+      'PROXY 127.0.0.1:7891',
     );
   });
 
@@ -91,7 +96,7 @@ void main() {
 
     expect(
       FlClashHttpOverrides.findProxyFor(container, remote),
-      'PROXY user:pass@localhost:7890',
+      'PROXY user:pass@127.0.0.1:7890',
     );
 
     container.read(networkSettingProvider.notifier).value = const NetworkProps()
@@ -103,7 +108,7 @@ void main() {
         );
     expect(
       FlClashHttpOverrides.findProxyFor(container, remote),
-      'PROXY localhost:7890',
+      'PROXY 127.0.0.1:7890',
     );
   });
 
@@ -130,8 +135,14 @@ void main() {
 
     expect(
       FlClashHttpOverrides.findProxyFor(container, remote),
-      'PROXY localhost:7890',
+      'PROXY 127.0.0.1:7890',
     );
+  });
+
+  test('bypasses the proxy until the core reports a connection', () {
+    final container = buildContainer(connected: false);
+
+    expect(FlClashHttpOverrides.findProxyFor(container, remote), 'DIRECT');
   });
 
   test('an untrusted certificate is rejected by default', () {

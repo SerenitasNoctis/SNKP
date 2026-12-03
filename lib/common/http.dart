@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:flutter/services.dart';
@@ -42,7 +43,10 @@ class FlClashHttpOverrides extends HttpOverrides {
     }
     final isStart = read(isStartProvider);
     final suspend = read(suspendProvider);
-    if (!isStart || suspend) return 'DIRECT';
+    // The run flag rises before the Core opens the mixed port, so a request
+    // dispatched in that window would be sent to a listener that is not up yet.
+    final connected = read(coreStatusProvider) == CoreStatus.connected;
+    if (!isStart || suspend || !connected) return 'DIRECT';
     final mixedPort = read(
       patchClashConfigProvider.select((state) => state.mixedPort),
     );
@@ -51,7 +55,7 @@ class FlClashHttpOverrides extends HttpOverrides {
     );
     final credentials = authentication.credentials;
     final userInfo = credentials.isNotEmpty ? '${credentials.first}@' : '';
-    return 'PROXY ${userInfo}localhost:$mixedPort';
+    return 'PROXY $userInfo$localhost:$mixedPort';
   }
 
   static bool allowBadCertificate(

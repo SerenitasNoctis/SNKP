@@ -41,7 +41,7 @@ abstract mixin class CoreEventListener {
 
   void onDns(DnsQuery dnsQuery) {}
 
-  void onLoaded(String providerName) {}
+  Future<void> onLoaded(String providerName) async {}
 
   void onCrash(String message) {}
 
@@ -94,7 +94,7 @@ class CoreEventManager {
               listener.onDns(DnsQuery.fromJson(event.data));
               break;
             case CoreEventType.loaded:
-              listener.onLoaded(event.data);
+              unawaited(_dispatchLoaded(listener, event));
               break;
             case CoreEventType.crash:
               listener.onCrash(event.data);
@@ -137,13 +137,28 @@ class CoreEventManager {
               break;
           }
         } catch (error) {
-          commonPrint.log(
-            'Unable to dispatch Core event ${event.type.name}: $error',
-            logLevel: LogLevel.error,
-          );
+          _logDispatchFailure(event, error);
         }
       }
     });
+  }
+
+  Future<void> _dispatchLoaded(
+    CoreEventListener listener,
+    CoreEvent event,
+  ) async {
+    try {
+      await listener.onLoaded(event.data);
+    } catch (error) {
+      _logDispatchFailure(event, error);
+    }
+  }
+
+  void _logDispatchFailure(CoreEvent event, Object error) {
+    commonPrint.log(
+      'Unable to dispatch Core event ${event.type.name}: $error',
+      logLevel: LogLevel.error,
+    );
   }
 
   static final CoreEventManager instance = CoreEventManager._();
