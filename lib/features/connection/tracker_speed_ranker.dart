@@ -29,7 +29,9 @@ class TrackerSpeedRanker {
   static const _smoothing = 0.5;
 
   final _samples = <String, _SpeedSample>{};
+  var _buckets = const <String, int>{};
   var _positions = const <String, int>{};
+  var _last = const <TrackerInfo>[];
 
   List<TrackerInfo> rank(List<TrackerInfo> trackerInfos, DateTime now) {
     final samples = <String, _SpeedSample>{
@@ -46,15 +48,16 @@ class TrackerSpeedRanker {
             ? 0
             : (log(sample.rankSpeed) / ln2).floor() + 1,
     };
+    if (_sameBuckets(buckets)) {
+      return _reuseOrder(trackerInfos, samples);
+    }
+    _buckets = buckets;
     int bucketOf(TrackerInfo trackerInfo) => buckets[trackerInfo.id]!;
 
     final ranked =
         [
           for (final trackerInfo in trackerInfos)
-            trackerInfo.copyWith(
-              uploadSpeed: samples[trackerInfo.id]!.uploadSpeed,
-              downloadSpeed: samples[trackerInfo.id]!.downloadSpeed,
-            ),
+            _withSpeed(trackerInfo, samples[trackerInfo.id]!),
         ]..sort((a, b) {
           final bucketA = bucketOf(a);
           final bucket = bucketOf(b).compareTo(bucketA);
@@ -80,7 +83,64 @@ class TrackerSpeedRanker {
     _positions = {
       for (final (index, trackerInfo) in ranked.indexed) trackerInfo.id: index,
     };
+    _last = ranked;
     return ranked;
+  }
+
+  bool _sameBuckets(Map<String, int> buckets) {
+    if (_buckets.length != buckets.length) {
+      return false;
+    }
+    for (final entry in buckets.entries) {
+      if (_buckets[entry.key] != entry.value) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Keeps the order of the last rank when only counters moved, so a poll
+  /// without a new or closed connection costs no sort.
+  List<TrackerInfo> _reuseOrder(
+    List<TrackerInfo> trackerInfos,
+    Map<String, _SpeedSample> samples,
+  ) {
+    final byId = {
+      for (final trackerInfo in trackerInfos) trackerInfo.id: trackerInfo,
+    };
+    var unchanged = true;
+    final ranked = <TrackerInfo>[];
+    for (final previous in _last) {
+      final current = byId[previous.id]!;
+      final sample = samples[previous.id]!;
+      final same =
+          current.upload == previous.upload &&
+          current.download == previous.download &&
+          sample.uploadSpeed == previous.uploadSpeed &&
+          sample.downloadSpeed == previous.downloadSpeed;
+      if (same) {
+        ranked.add(previous);
+      } else {
+        unchanged = false;
+        ranked.add(_withSpeed(current, sample));
+      }
+    }
+    if (unchanged) {
+      return _last;
+    }
+    _last = ranked;
+    return ranked;
+  }
+
+  TrackerInfo _withSpeed(TrackerInfo trackerInfo, _SpeedSample sample) {
+    if (trackerInfo.uploadSpeed == sample.uploadSpeed &&
+        trackerInfo.downloadSpeed == sample.downloadSpeed) {
+      return trackerInfo;
+    }
+    return trackerInfo.copyWith(
+      uploadSpeed: sample.uploadSpeed,
+      downloadSpeed: sample.downloadSpeed,
+    );
   }
 
   _SpeedSample _sample(TrackerInfo trackerInfo, DateTime now) {

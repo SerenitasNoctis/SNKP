@@ -26,6 +26,9 @@ class ConnectionsView extends ConsumerStatefulWidget {
   ConsumerState<ConnectionsView> createState() => _ConnectionsViewState();
 }
 
+const _requestTimeout = Duration(seconds: 5);
+const _failureLogInterval = Duration(seconds: 30);
+
 class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     with
         WidgetsBindingObserver,
@@ -37,10 +40,21 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   final _speedRanker = TrackerSpeedRanker();
   late final ScrollController _scrollController;
   var _loaded = false;
+  var _coreStatus = CoreStatus.connected;
+  DateTime? _lastFailureLogAt;
+
+  bool get _coreConnected => _coreStatus == CoreStatus.connected;
+
+  @override
+  bool get canPoll => super.canPoll && _coreConnected;
 
   @override
   void initState() {
     super.initState();
+    _coreStatus = ref.read(coreStatusProvider);
+    ref.listenManual(coreStatusProvider, (_, next) {
+      _onCoreStatusChanged(next);
+    });
     _scrollController =
         widget.scrollController ?? sheetScrollController(context);
   }
@@ -48,23 +62,38 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   @override
   Duration get pollInterval => const Duration(seconds: 1);
 
+  void _onCoreStatusChanged(CoreStatus status) {
+    if (status == _coreStatus) {
+      return;
+    }
+    setState(() => _coreStatus = status);
+    if (status == CoreStatus.connected) {
+      _lastFailureLogAt = null;
+      startPolling();
+    } else {
+      stopPolling();
+    }
+  }
+
   List<IconButtonData> _buildActions() {
     return [
       IconButtonData(
         glyph: AppGlyphs.clearAll,
         tooltip: context.appLocalizations.closeConnections,
-        onPressed: () async {
-          unawaited(_core.closeConnections());
-          await _refreshConnections();
-        },
+        onPressed: _coreConnected
+            ? () => unawaited(_handleCloseConnections())
+            : null,
       ),
     ];
   }
 
   @override
   Future<void> poll(PollGuard isCurrent) async {
+    if (!_coreConnected) {
+      return;
+    }
     final trackerInfos = await _readConnections();
-    if (!isCurrent()) {
+    if (!isCurrent() || !_coreConnected) {
       return;
     }
     _showConnections(trackerInfos);
@@ -72,7 +101,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
 
   Future<void> _refreshConnections() async {
     final trackerInfos = await _readConnections();
-    if (!mounted) {
+    if (!mounted || !_coreConnected) {
       return;
     }
     _showConnections(trackerInfos);
@@ -81,16 +110,46 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   Future<List<TrackerInfo>?> _readConnections() async {
     try {
       final connectionsReader = widget.connectionsReader;
-      return connectionsReader != null
-          ? await connectionsReader()
-          : await _core.getConnections();
+      final trackerInfos = await (connectionsReader != null
+              ? connectionsReader()
+              : _core.getConnections())
+          .timeout(_requestTimeout);
+      _lastFailureLogAt = null;
+      return trackerInfos;
     } catch (error) {
-      commonPrint.log(
-        'updateConnections error: $error',
-        logLevel: coreFailureLogLevel(error),
-      );
+      _logFailure('updateConnections error', error);
       return null;
     }
+  }
+
+  void _logFailure(String message, Object error) {
+    final now = DateTime.now();
+    final last = _lastFailureLogAt;
+    if (last != null && now.difference(last) < _failureLogInterval) {
+      return;
+    }
+    _lastFailureLogAt = now;
+    commonPrint.log(
+      '$message: $error',
+      logLevel: coreFailureLogLevel(error),
+    );
+  }
+
+  Future<void> _handleCloseConnections() async {
+    if (!_coreConnected) {
+      return;
+    }
+    try {
+      await _core.closeConnections().timeout(_requestTimeout);
+    } catch (error) {
+      _logFailure('closeConnections error', error);
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    _listController.setTrackerInfos(const []);
+    await _refreshConnections();
   }
 
   void _showConnections(List<TrackerInfo>? trackerInfos) {
@@ -111,7 +170,15 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   }
 
   Future<void> _handleBlockConnection(String id) async {
-    await _core.closeConnection(id);
+    if (!_coreConnected) {
+      return;
+    }
+    try {
+      await _core.closeConnection(id).timeout(_requestTimeout);
+    } catch (error) {
+      _logFailure('closeConnection error', error);
+      return;
+    }
     await _refreshConnections();
   }
 
@@ -132,51 +199,113 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
       onKeywordsUpdate: _listController.updateKeywords,
       searchState: AppBarSearchState(onSearch: _listController.search),
       iconActions: _buildActions(),
-      body: ValueListenableBuilder<TrackerInfosState>(
-        valueListenable: _listController,
-        builder: (context, state, _) {
-          final connections = state.list;
-          Widget buildAction(TrackerInfo trackerInfo) {
-            return _BlockConnectionButton(
-              onPressed: () {
-                _handleBlockConnection(trackerInfo.id);
-              },
-            );
-          }
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_coreStatus == CoreStatus.disconnected)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                context.contentTopPadding,
+                16,
+                8,
+              ),
+              child: const _CoreOfflineBanner(),
+            ),
+          Expanded(
+            child: ValueListenableBuilder<TrackerInfosState>(
+              valueListenable: _listController,
+              builder: (context, state, _) {
+                final connections = state.list;
+                Widget buildAction(TrackerInfo trackerInfo) {
+                  return _BlockConnectionButton(
+                    onPressed: _coreConnected
+                        ? () => unawaited(
+                            _handleBlockConnection(trackerInfo.id),
+                          )
+                        : null,
+                  );
+                }
 
-          return NullStatusSwitcher(
-            isLoading: !_loaded,
-            isEmpty: connections.isEmpty,
-            isSearching: state.isSearching,
-            nullStatus: NullStatus(
-              label: appLocalizations.nullTip(appLocalizations.connections),
-              illustration: NullStatusIllustration.connections,
+                return NullStatusSwitcher(
+                  isLoading: !_loaded,
+                  isEmpty: connections.isEmpty,
+                  isSearching: state.isSearching,
+                  nullStatus: NullStatus(
+                    label: appLocalizations.nullTip(
+                      appLocalizations.connections,
+                    ),
+                    illustration: NullStatusIllustration.connections,
+                  ),
+                  child: RecordTableFrame<TrackerInfo>(
+                    tableId: 'connections',
+                    items: connections,
+                    columnsOf: (width) => trackerInfoColumns(
+                      context,
+                      width: width,
+                      isLive: true,
+                      actionBuilder: buildAction,
+                    ),
+                    builder: (context, table, connections) =>
+                        TrackerInfoAnimatedList(
+                          controller: _scrollController,
+                          padding: EdgeInsets.only(
+                            top: _coreStatus == CoreStatus.disconnected
+                                ? 0
+                                : context.contentTopPadding,
+                            bottom: 16 + context.bottomInset,
+                          ),
+                          trackerInfos: connections,
+                          table: table,
+                          detailTitle: appLocalizations.details(
+                            appLocalizations.connection,
+                          ),
+                          actionBuilder: buildAction,
+                        ),
+                  ),
+                );
+              },
             ),
-            child: RecordTableFrame<TrackerInfo>(
-              tableId: 'connections',
-              items: connections,
-              columnsOf: (width) => trackerInfoColumns(
-                context,
-                width: width,
-                isLive: true,
-                actionBuilder: buildAction,
-              ),
-              builder: (context, table, connections) => TrackerInfoAnimatedList(
-                controller: _scrollController,
-                padding: EdgeInsets.only(
-                  top: context.contentTopPadding,
-                  bottom: 16 + context.bottomInset,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CoreOfflineBanner extends StatelessWidget {
+  const _CoreOfflineBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: colorScheme.errorContainer,
+        shape: AppShape.md,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          spacing: 8,
+          children: [
+            GlyphIcon(
+              AppGlyphs.warning,
+              size: 16,
+              color: colorScheme.onErrorContainer,
+            ),
+            Expanded(
+              child: Text(
+                '${appLocalizations.coreStatus}: '
+                '${appLocalizations.disconnected}',
+                style: AppTextStyle.footnote.of(context).copyWith(
+                  color: colorScheme.onErrorContainer,
                 ),
-                trackerInfos: connections,
-                table: table,
-                detailTitle: appLocalizations.details(
-                  appLocalizations.connection,
-                ),
-                actionBuilder: buildAction,
               ),
             ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }
@@ -184,7 +313,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
 
 // One per live row: an IconButton would add a theme animation to each.
 class _BlockConnectionButton extends StatelessWidget {
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   const _BlockConnectionButton({required this.onPressed});
 

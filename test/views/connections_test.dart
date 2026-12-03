@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
@@ -64,6 +66,7 @@ void main() {
         coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
       ],
     );
+    container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
     globalState.container = container;
   });
 
@@ -330,6 +333,29 @@ void main() {
     await pumpSettled(tester);
     expect(topOf('beta.test'), lessThan(topOf('gamma.test')));
     expect(topOf('gamma.test'), lessThan(topOf('alpha.test')));
+
+    await teardownView(tester);
+  });
+
+  testWidgets('closing all waits for the core and empties the list', (
+    tester,
+  ) async {
+    var connections = [_tracker(id: 'a', host: 'alpha.test')];
+    when(core.getConnections).thenAnswer((_) async => connections);
+    when(core.closeConnections).thenAnswer((_) async {
+      connections = [];
+      return true;
+    });
+
+    await pumpConnections(tester);
+    await pumpSettled(tester);
+
+    await tester.tap(find.byTooltip('Close connections'));
+    await tester.pumpAndSettle();
+
+    verify(() => core.closeConnections()).called(1);
+    expect(find.byType(NullStatus), findsOneWidget);
+    expect(tester.takeException(), null);
 
     await teardownView(tester);
   });

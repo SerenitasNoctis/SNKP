@@ -7,6 +7,9 @@ const _defaultDuration = Duration(milliseconds: 300);
 // Rows sized towards zero all fit the viewport, so each one is laid out.
 const _maxAnimatedChanges = 50;
 
+// Diffing and animating thousands of rows reads worse than swapping them.
+const _maxAnimatedRows = 200;
+
 /// A lazily built vertical list that diffs [items] by key: removed items
 /// collapse out, inserted items grow in, and items whose key survives slide
 /// from their previous slot to the new one.
@@ -99,18 +102,52 @@ class _KeyedAnimatedListState<T> extends State<KeyedAnimatedList<T>>
     }
   }
 
-  void _replaceItems(List<T> items) {
+  void _replaceItems(List<T> items, {bool animate = true}) {
     _transition.stop();
     setState(() {
       _entries = [for (final item in items) _Entry(widget.keyOf(item), item)];
-      _generation++;
+      if (animate) {
+        _generation++;
+      }
     });
+  }
+
+  bool _syncItems(List<T> items) {
+    if (_entries.length != items.length) {
+      return false;
+    }
+    for (var index = 0; index < items.length; index++) {
+      if (widget.keyOf(items[index]) != _entries[index].key) {
+        return false;
+      }
+    }
+    var changed = false;
+    for (var index = 0; index < items.length; index++) {
+      final item = items[index];
+      final entry = _entries[index];
+      if (identical(entry.item, item)) {
+        continue;
+      }
+      entry.item = item;
+      changed = true;
+    }
+    if (changed) {
+      setState(() {});
+    }
+    return true;
   }
 
   void _applyItems(List<T> items) {
     if (_transition.isAnimating) {
       _transition.stop();
       _settle();
+    }
+    if (_syncItems(items)) {
+      return;
+    }
+    if (items.length > _maxAnimatedRows || _entries.length > _maxAnimatedRows) {
+      _replaceItems(items, animate: false);
+      return;
     }
     final oldByKey = {for (final entry in _entries) entry.key: entry};
     final newKeys = {for (final item in items) widget.keyOf(item)};

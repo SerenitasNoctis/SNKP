@@ -38,15 +38,6 @@ extension IterableExt<E> on Iterable<E> {
 }
 
 extension ListExt<T> on List<T> {
-  void truncate(int maxLength) {
-    if (maxLength == 0) {
-      return;
-    }
-    if (length > maxLength) {
-      removeRange(0, length - maxLength);
-    }
-  }
-
   List<T> intersection(List<T> list) {
     final lookup = list.toSet();
     return where(lookup.contains).toList();

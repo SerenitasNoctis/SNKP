@@ -99,6 +99,25 @@ void main() {
     expect(tester.binding.transientCallbackCount, 0);
   });
 
+  testWidgets('a long list swaps rows instead of animating them', (
+    tester,
+  ) async {
+    final many = [for (var i = 0; i < 250; i++) '$i'];
+    await tester.pumpWidget(buildList(many));
+    await tester.pumpWidget(buildList([...many, '250']));
+    await tester.pump();
+
+    expect(
+      find.descendant(
+        of: find.byType(KeyedAnimatedList<String>),
+        matching: find.byType(SizeTransition),
+      ),
+      findsNothing,
+    );
+    expect(tester.binding.transientCallbackCount, 0);
+    expect(tester.takeException(), null);
+  });
+
   testWidgets('a change too large to animate swaps the rows at once', (
     tester,
   ) async {

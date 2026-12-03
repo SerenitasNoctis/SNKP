@@ -92,6 +92,23 @@ void main() {
       }
       expect(list.list, [3, 4]);
     });
+
+    test('a snapshot survives a wrap', () {
+      final list = FixedList(3, list: [1, 2, 3]);
+      final before = list.list;
+      list.add(4);
+      expect(before, [1, 2, 3]);
+      expect(list.list, [2, 3, 4]);
+    });
+
+    test('replace uses logical indices after wrapping', () {
+      final list = FixedList(3);
+      for (var i = 1; i <= 4; i++) {
+        list.add(i);
+      }
+      final next = list.replace({0: 20, 2: 40});
+      expect(next.list, [20, 3, 40]);
+    });
   });
 
   group('retainTrimmedHead', () {

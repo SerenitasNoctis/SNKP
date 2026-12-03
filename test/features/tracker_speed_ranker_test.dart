@@ -79,6 +79,38 @@ void main() {
     expect(second.last.downloadSpeed, greaterThan(second.first.downloadSpeed!));
   });
 
+  test('keeps the order when only traffic counters move', () {
+    final ranker = TrackerSpeedRanker();
+    ranker.rank([
+      _tracker('a', download: 2),
+      _tracker('b'),
+    ], t0);
+    ranker.rank([
+      _tracker('a', download: 2),
+      _tracker('b', download: 1),
+    ], at(1));
+    ranker.rank([
+      _tracker('a', download: 2),
+      _tracker('b', download: 2),
+    ], at(2));
+    final ranked = ranker.rank([
+      _tracker('a', download: 2),
+      _tracker('b', download: 3),
+    ], at(3));
+
+    expect(ids(ranked), ['a', 'b']);
+  });
+
+  test('returns the previous list when a poll sees no change', () {
+    final ranker = TrackerSpeedRanker();
+    final trackers = [_tracker('a', download: 10), _tracker('b')];
+
+    final first = ranker.rank(trackers, t0);
+    final second = ranker.rank(trackers, t0);
+
+    expect(identical(first, second), isTrue);
+  });
+
   test('ignores a sample taken too soon after the previous one', () {
     final ranker = TrackerSpeedRanker();
     ranker.rank([_tracker('a')], t0);

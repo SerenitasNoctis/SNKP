@@ -67,26 +67,6 @@ void main() {
     });
   });
 
-  group('ListExt.truncate', () {
-    test('removes from beginning when over max', () {
-      final list = [1, 2, 3, 4, 5];
-      list.truncate(3);
-      expect(list, [3, 4, 5]);
-    });
-
-    test('does nothing when within max', () {
-      final list = [1, 2, 3];
-      list.truncate(5);
-      expect(list, [1, 2, 3]);
-    });
-
-    test('does nothing when maxLength is 0', () {
-      final list = [1, 2, 3];
-      list.truncate(0);
-      expect(list, [1, 2, 3]);
-    });
-  });
-
   group('ListExt.batch', () {
     test('splits into batches', () {
       final result = [1, 2, 3, 4, 5].batch(2);

@@ -1,8 +1,10 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/connection/connections.dart';
@@ -57,6 +59,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -233,6 +236,30 @@ void main() {
     await tester.pump();
 
     expect(readCount, 2);
+    expect(tester.takeException(), null);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('notices a core going offline and stops polling', (tester) async {
+    var readCount = 0;
+
+    Future<List<TrackerInfo>> readConnections() async {
+      readCount++;
+      return buildConnections(1);
+    }
+
+    await pumpConnections(tester, connectionsReader: readConnections);
+    await tester.pump();
+    final reads = readCount;
+
+    container.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+    await tester.pump();
+
+    expect(find.textContaining('Disconnected'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+
+    expect(readCount, reads);
     expect(tester.takeException(), null);
 
     await tester.pumpWidget(const SizedBox.shrink());
