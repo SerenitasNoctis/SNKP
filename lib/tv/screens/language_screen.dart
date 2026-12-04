@@ -17,11 +17,11 @@ class LanguageScreen extends ConsumerStatefulWidget {
 }
 
 class _LanguageScreenState extends ConsumerState<LanguageScreen> {
-  final FocusNode _targetFocus = FocusNode(debugLabel: 'tv_language_target');
+  final TvFocusMemory _rowMemory = TvFocusMemory();
 
   @override
   void dispose() {
-    _targetFocus.dispose();
+    _rowMemory.dispose();
     super.dispose();
   }
 
@@ -35,6 +35,7 @@ class _LanguageScreenState extends ConsumerState<LanguageScreen> {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
+    final metrics = TvMetrics.of(context);
     final locale = ref.watch(
       appSettingProvider.select((state) => state.locale),
     );
@@ -44,29 +45,41 @@ class _LanguageScreenState extends ConsumerState<LanguageScreen> {
       ...AppLocalizations.delegate.supportedLocales,
     ];
     final target = options.contains(current) ? current : null;
+    final targetKey = target?.toString() ?? '__default__';
+    _rowMemory.prune({
+      for (final item in options) item?.toString() ?? '__default__',
+    });
+
     return TvScaffold(
       title: appLocalizations.language,
       child: TvFocusScope(
-        focusNode: _targetFocus,
-        child: SingleChildScrollView(
-          // A scroll view over an eager column lays out every row, so focus can
-          // reach the last one and the list scrolls as it moves down.
-          padding: const EdgeInsets.only(bottom: tvGap),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var index = 0; index < options.length; index++) ...[
-                if (index > 0) const SizedBox(height: 12),
-                TvListRow(
-                  glyph: AppGlyphs.language,
-                  title: options[index]?.label ?? appLocalizations.defaultText,
-                  selected: options[index] == current,
-                  showChevron: false,
-                  focusNode: options[index] == target ? _targetFocus : null,
-                  onPressed: () => _select(options[index]),
-                ),
-              ],
-            ],
+        focusNode: _rowMemory.nodeFor(targetKey),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: metrics.contentMaxWidth),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: tvGap),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var index = 0; index < options.length; index++) ...[
+                    if (index > 0) const SizedBox(height: 10),
+                    TvListRow(
+                      compact: true,
+                      glyph: AppGlyphs.language,
+                      title:
+                          options[index]?.label ?? appLocalizations.defaultText,
+                      selected: options[index] == current,
+                      showChevron: false,
+                      focusNode: _rowMemory.nodeFor(
+                        options[index]?.toString() ?? '__default__',
+                      ),
+                      onPressed: () => _select(options[index]),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
