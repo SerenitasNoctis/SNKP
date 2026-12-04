@@ -123,8 +123,13 @@ void main() {
 
   test('the common barrel never reaches the view tree', () {
     final reached = _closureOfCommonBarrel();
-    final views =
-        reached.where((file) => file.startsWith('lib/views/')).toList()..sort();
+    final views = reached
+        .where(
+          (file) =>
+              file.startsWith('lib/views/') || file.startsWith('lib/tv/'),
+        )
+        .toList()
+      ..sort();
 
     expect(
       views,
