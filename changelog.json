@@ -2,6 +2,189 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "1.0.70",
+      "tag": "v1.0.70",
+      "date": "2026-12-04",
+      "prerelease": true,
+      "groups": [
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "51f681b",
+              "scope": "tray",
+              "text": "Emit a resume event when the system wakes"
+            },
+            {
+              "id": "da41da0",
+              "scope": "core",
+              "text": "Bound the connection feed and recover the network after wake"
+            },
+            {
+              "id": "4030af3",
+              "scope": "tv",
+              "text": "Add access control with a save prompt on leave"
+            },
+            {
+              "id": "ab8a7df",
+              "scope": "tv",
+              "text": "Add a dedicated android tv interface with focus navigation"
+            },
+            {
+              "id": "e9f7532",
+              "scope": "desktop",
+              "text": "Move the unix socket to the runtime dir and track core ownership"
+            },
+            {
+              "id": "d863e16",
+              "scope": "ui",
+              "text": "Document the system proxy wininet coverage"
+            },
+            {
+              "id": "4861f91",
+              "scope": "proxy",
+              "text": "Save and restore the windows system proxy"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "caa9bd9",
+              "scope": "profiles",
+              "text": "Allow an empty file stub during custom import"
+            },
+            {
+              "id": "2b098fb",
+              "scope": "icons",
+              "text": "Make the tray icons fuller to match the android launcher"
+            },
+            {
+              "id": "e4d5b40",
+              "scope": "tv",
+              "text": "Scope the server list to the active group and target its focus"
+            },
+            {
+              "id": "aedf10e",
+              "scope": "icons",
+              "text": "Unify the android tv launcher with the phone master icon"
+            },
+            {
+              "id": "bec4315",
+              "scope": "profiles",
+              "text": "Auto-update profiles that have no recorded update date"
+            },
+            {
+              "id": "922bf39",
+              "scope": "core",
+              "text": "Bound event delivery, stream profile preview, and fix restore order"
+            },
+            {
+              "id": "c1e37df",
+              "scope": "android",
+              "text": "Serialize the native start and harden the service lifecycle"
+            },
+            {
+              "id": "a094748",
+              "scope": "backup,desktop",
+              "text": "Make backups consistent and harden the core launcher"
+            },
+            {
+              "id": "33d347b",
+              "scope": "core",
+              "text": "Harden event dispatch and the update network path"
+            },
+            {
+              "id": "54d9bd9",
+              "scope": "profiles",
+              "text": "Reject empty profiles, serialize updates, read the age interval"
+            },
+            {
+              "id": "f968d8e",
+              "scope": "proxy",
+              "text": "Mark the proxy applied only on a real success"
+            },
+            {
+              "id": "ad7a6f7",
+              "scope": "update",
+              "text": "Point the update check at the public fork"
+            },
+            {
+              "id": "56e9dee",
+              "scope": "android",
+              "text": "Stop exporting the quick action activity"
+            },
+            {
+              "id": "33948b2",
+              "scope": "android",
+              "text": "Guard method-channel sends against engine detach"
+            },
+            {
+              "id": "ebda062",
+              "scope": "profiles",
+              "text": "Skip reading oversized profile for update interval"
+            },
+            {
+              "id": "a54a46d",
+              "scope": "core",
+              "text": "Remove temp file when config validation fails"
+            },
+            {
+              "id": "7186c8d",
+              "scope": "profiles",
+              "text": "Block custom proxy save on group load error"
+            },
+            {
+              "id": "d33e856",
+              "scope": "proxies",
+              "text": "Keep the group list while providers load"
+            },
+            {
+              "id": "d3dd342",
+              "scope": "network",
+              "text": "Add connect/receive timeouts and redact request urls"
+            },
+            {
+              "id": "cd3964b",
+              "scope": "security",
+              "text": "Redact subscription credentials from logs"
+            }
+          ]
+        },
+        {
+          "type": "perf",
+          "entries": [
+            {
+              "id": "75491fe",
+              "scope": "connections",
+              "text": "Use a ring buffer and incremental ranking"
+            },
+            {
+              "id": "9da48bf",
+              "scope": "views",
+              "text": "Read profile export bytes off the ui isolate"
+            }
+          ]
+        },
+        {
+          "type": "revert",
+          "entries": [
+            {
+              "id": "018fe5a",
+              "scope": "core",
+              "text": "Keep collecting connection history in the background"
+            },
+            {
+              "id": "f7028b5",
+              "scope": "android",
+              "text": "Keep the quick action activity exported for automation"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.69",
       "tag": "v1.0.69",
       "date": "2026-11-21",
