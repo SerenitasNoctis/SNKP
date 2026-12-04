@@ -571,125 +571,125 @@ class MessageLookup extends MessageLookupByLibrary {
     "disconnected": MessageLookupByLibrary.simpleMessage("已断开"),
     "discoverNewVersion": MessageLookupByLibrary.simpleMessage("发现新版本"),
     "dnsCacheAlgorithmHint": MessageLookupByLibrary.simpleMessage(
-      "How the cache evicts answers: lru drops the least recently used one, arc balances recent and frequent names and keeps hot ones longer.\n\nExample: arc on a busy network with a small cache size.",
+      "缓存淘汰应答的方式：lru 丢弃最久未使用的，arc 平衡最近使用与频繁使用的名称，并让热门名称保留更久。\n\n示例：缓存较小且网络繁忙时使用 arc。",
     ),
     "dnsCacheCleared": MessageLookupByLibrary.simpleMessage("DNS缓存已清除"),
     "dnsCacheMaxSizeHint": MessageLookupByLibrary.simpleMessage(
-      "How many answers the cache holds. A larger cache rides out a longer outage of the upstreams.\n\nExample: 4096 is the default; 8192 suits a network with many devices.",
+      "缓存保存的应答数量。缓存越大，越能撑过上游更长时间的故障。\n\n示例：默认 4096；设备较多的网络适合 8192。",
     ),
     "dnsDefaultNameserverHint": MessageLookupByLibrary.simpleMessage(
-      "Plain-IP servers that resolve the hostnames of the other servers here, such as DoH endpoints. Keep at least two.\n\nExample: 223.5.5.5 and 8.8.8.8 resolve dns.google before DoH can start.",
+      "用于解析本节其他服务器主机名的纯 IP 服务器，例如 DoH 端点。至少保留两个。\n\n示例：223.5.5.5 和 8.8.8.8 会在 DoH 启动前解析 dns.google。",
     ),
     "dnsDirectNameserverFollowPolicyHint": MessageLookupByLibrary.simpleMessage(
-      "Lets the direct nameservers follow the policy and its rule sets instead of being one flat list.\n\nExample: with a policy naming a local rule-set, direct connections resolve those names on the LAN server.",
+      "让直连域名服务器遵循策略及其规则集，而不是一个扁平列表。\n\n示例：若策略指定了本地 rule-set，直连会通过局域网服务器解析这些名称。",
     ),
     "dnsDirectNameserverHint": MessageLookupByLibrary.simpleMessage(
-      "Servers the DIRECT outbound resolves through, that is for hosts reached outside the tunnel.\n\nExample: 192.168.1.1 resolves LAN names for direct connections only.",
+      "DIRECT 出站解析名称所用的服务器，即隧道外访问的主机。\n\n示例：192.168.1.1 只为直连解析局域网名称。",
     ),
     "dnsEnableHint": MessageLookupByLibrary.simpleMessage(
-      "Turns the app\'s own resolver on. While it is off, the system resolver answers every query and the rest of this section has no effect.\n\nExample: keep it on to use Fake-IP, nameserver policies or the fallback.",
+      "开启应用自带的解析器。关闭时由系统解析器应答所有查询，本节其余设置均不生效。\n\n示例：需要使用 Fake-IP、域名服务器策略或 Fallback 时请保持开启。",
     ),
     "dnsEnhancedModeHint": MessageLookupByLibrary.simpleMessage(
-      "normal returns real addresses, redir-host resolves the real host of a sniffed connection, fake-ip answers at once with an address from its range and resolves the name only when a connection needs it.\n\nExample: fake-ip is what makes the first visit fast.",
+      "normal 返回真实地址，redir-host 解析嗅探到的连接的真实主机，fake-ip 立即用其范围内的地址应答，仅在连接需要时才解析名称。\n\n示例：正是 fake-ip 让首次访问更快。",
     ),
     "dnsFakeIpFilterHint": MessageLookupByLibrary.simpleMessage(
-      "Names that keep real addresses. An entry is a domain (+.example.com), a geosite: set or a rule-set: name; in rule mode it is a full rule.\n\nExample: geosite:private keeps local names real.",
+      "保留真实地址的名称。条目可以是域名（+.example.com）、geosite: 集合或 rule-set: 名称；在 rule 模式下则是完整规则。\n\n示例：geosite:private 会让本地名称保持真实。",
     ),
     "dnsFakeIpFilterModeHint": MessageLookupByLibrary.simpleMessage(
-      "blacklist keeps the listed names real, whitelist fakes only them, rule matches the entries as rules.\n\nExample: whitelist with geosite:gfw fakes only blocked sites.",
+      "blacklist 让列出的名称保持真实，whitelist 只伪造这些名称，rule 将条目按规则匹配。\n\n示例：whitelist 配合 geosite:gfw 只伪造被封锁的站点。",
     ),
     "dnsFakeIpRange6Hint": MessageLookupByLibrary.simpleMessage(
-      "The IPv6 range for fake addresses, used only with IPv6 on. Left empty, fake-IP stays IPv4-only.\n\nExample: fc00::1/64.",
+      "虚假地址的 IPv6 范围，仅在开启 IPv6 时使用。留空时 Fake-IP 仅支持 IPv4。\n\n示例：fc00::1/64。",
     ),
     "dnsFakeIpRangeHint": MessageLookupByLibrary.simpleMessage(
-      "The IPv4 range fake addresses come from, usually a /16. It must not overlap your LAN.\n\nExample: 198.18.0.1/16, the default; 10.7.0.1/16 when that subnet is free.",
+      "虚假地址所用的 IPv4 范围，通常为 /16。不得与局域网重叠。\n\n示例：默认 198.18.0.1/16；该子网空闲时可用 10.7.0.1/16。",
     ),
     "dnsFakeIpTtlHint": MessageLookupByLibrary.simpleMessage(
-      "Seconds a fake address lives in the cache. Once it expires the next query gets a new address, which some apps read as a new host.\n\nExample: 1 is the default; 60 suits an app that reconnects when the address changes.",
+      "虚假地址在缓存中保留的秒数。过期后下次查询会得到新地址，部分应用会将其视为新主机。\n\n示例：默认 1；对于地址变化就重连的应用，60 更合适。",
     ),
     "dnsFallbackFilterDomainHint": MessageLookupByLibrary.simpleMessage(
-      "Extra names treated as censored, on top of the geosite sets.\n\nExample: +.twitter.com.",
+      "除 geosite 集合外，额外视为被审查的名称。\n\n示例：+.twitter.com。",
     ),
     "dnsFallbackFilterGeoipCodeHint": MessageLookupByLibrary.simpleMessage(
-      "The country the GeoIP check uses.\n\nExample: CN, the default; RU on a Russian network.",
+      "GeoIP 检查使用的国家。\n\n示例：默认 CN；俄罗斯网络用 RU。",
     ),
     "dnsFallbackFilterGeoipHint": MessageLookupByLibrary.simpleMessage(
-      "Treats a main answer that falls into the GeoIP country as censored and asks the fallback. It needs the GeoIP database.\n\nExample: with CN a Chinese answer for a blocked site goes to the fallback.",
+      "主应答地址落入 GeoIP 国家时视为被审查并询问 Fallback。需要 GeoIP 数据库。\n\n示例：国家为 CN 时，被封锁站点的中国应答会转给 Fallback。",
     ),
     "dnsFallbackFilterGeositeHint": MessageLookupByLibrary.simpleMessage(
-      "Name sets whose answers always go to the fallback.\n\nExample: geosite:gfw.",
+      "应答始终转给 Fallback 的名称集合。\n\n示例：geosite:gfw。",
     ),
     "dnsFallbackFilterIpcidrHint": MessageLookupByLibrary.simpleMessage(
-      "Address ranges whose answers always go to the fallback.\n\nExample: 127.0.0.0/8 catches a hijacked local resolver.",
+      "应答始终转给 Fallback 的地址范围。\n\n示例：127.0.0.0/8 可发现被劫持的本地解析器。",
     ),
     "dnsFallbackHedgeDelay": MessageLookupByLibrary.simpleMessage(
-      "Fallback Hedge Delay (ms)",
+      "Fallback 提前查询延迟（毫秒）",
     ),
     "dnsFallbackHedgeDelayHint": MessageLookupByLibrary.simpleMessage(
-      "Milliseconds to wait for the main group before the fallback is asked in parallel. 0 turns it off, and the fallback is asked only once the main group has answered badly or not at all.\n\nWhy: a nameserver that swallows packets never refuses the query, so the core used to wait out the whole exchange, up to five seconds, for every name. With a delay the fallback is asked early and whichever answers first wins, so a dead main server costs that delay plus one fallback round trip.\n\nExamples: 300 on a network whose main DNS often goes silent; 800 when the main server is merely slow; 0 to keep the fallback quiet. Without fallback servers it does nothing.",
+      "并行询问 Fallback 前等待主组的毫秒数。0 表示关闭，仅在主组应答异常或未应答后才询问 Fallback。\n\n原因：吞包的域名服务器从不拒绝查询，内核过去要为每个名称等完整个交换过程，最长五秒。设置延迟后会提前询问 Fallback，先应答者胜出，因此主服务器宕机只损失该延迟加一次 Fallback 往返。\n\n示例：主 DNS 经常沉默的网络用 300；主服务器只是较慢时用 800；不想打扰 Fallback 用 0。没有配置 Fallback 服务器时此设置无效。",
     ),
     "dnsFallbackHint": MessageLookupByLibrary.simpleMessage(
-      "Servers asked when a main answer looks censored: empty, a server failure, or an address the fallback filter matches. They also serve when every main server is failing.\n\nExample: tls://8.8.4.4 answers the names a poisoned local server blanks out.",
+      "当主应答看似被审查时（为空、服务器故障或地址命中 Fallback 过滤）询问的服务器。所有主服务器故障时也由它们应答。\n\n示例：tls://8.8.4.4 会应答被污染的本地服务器留空的名称。",
     ),
     "dnsFallbackLazyQueryHint": MessageLookupByLibrary.simpleMessage(
-      "Off, the fallback is queried in parallel with the main group and its answer is used only when needed. On, it is queried only after a dirty main answer, which saves queries but adds a round trip.\n\nExample: keep it off for the fastest failover.",
+      "关闭时，Fallback 与主组并行查询，仅在需要时使用其应答。开启时，只在主应答异常后查询，可减少查询但多一次往返。\n\n示例：想要最快切换请保持关闭。",
     ),
     "dnsHijackDesc": MessageLookupByLibrary.simpleMessage(
       "未添加时劫持所有发往 53 端口的 DNS 请求（any:53）。",
     ),
     "dnsHijacking": MessageLookupByLibrary.simpleMessage("DNS劫持"),
     "dnsIpv6Hint": MessageLookupByLibrary.simpleMessage(
-      "Lets the resolver ask upstreams for AAAA records. With it off only IPv4 answers come back, which hides a broken IPv6 setup.\n\nExample: turn it off when sites open slowly on a network with half-working IPv6.",
+      "允许解析器向上游请求 AAAA 记录。关闭后只返回 IPv4 应答，从而掩盖损坏的 IPv6 配置。\n\n示例：在 IPv6 只工作一半的网络中网站打开缓慢时，请关闭。",
     ),
     "dnsIpv6TimeoutHint": MessageLookupByLibrary.simpleMessage(
-      "Milliseconds the resolver waits for an AAAA answer before it goes on with the A record. The default is 100.\n\nExample: 300 on a slow IPv6 uplink, so its answers are not dropped while they are still useful.",
+      "解析器在继续查询 A 记录前等待 AAAA 应答的毫秒数，默认 100。\n\n示例：IPv6 上行较慢时设为 300，避免丢弃仍有用的应答。",
     ),
     "dnsListenHint": MessageLookupByLibrary.simpleMessage(
-      "The address the resolver listens on for plain DNS, in host:port form. Left empty, the resolver stays internal and apps reach it only through TUN or redir.\n\nExample: 127.0.0.1:1053 answers queries from this device alone.",
+      "解析器接收明文 DNS 的地址，格式为 host:port。留空时解析器仅在内部工作，应用只能通过 TUN 或 redir 访问。\n\n示例：127.0.0.1:1053 只应答本机的查询。",
     ),
     "dnsListenRoutingMarkHint": MessageLookupByLibrary.simpleMessage(
-      "Linux only. Sets the routing mark (fwmark) of the DNS listening socket, so policy routing sends its traffic through the table that mark names.\n\nExample: 233 keeps the resolver\'s replies on the physical interface while the tunnel carries everything else.",
+      "仅限 Linux。设置 DNS 监听套接字的路由标记（fwmark），让策略路由把流量发往该标记对应的表。\n\n示例：233 可让解析器的应答留在物理网卡上，其余流量走隧道。",
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("DNS模式"),
     "dnsNameserverCooldown": MessageLookupByLibrary.simpleMessage(
-      "Nameserver Cooldown (s)",
+      "域名服务器冷却时间（秒）",
     ),
     "dnsNameserverCooldownHint": MessageLookupByLibrary.simpleMessage(
-      "Seconds a failing nameserver is skipped for. Then it is tried again with a clean failure count. 0 means the default 30.\n\nExample: 60 when an upstream recovers slowly; 10 to retry a flapping one sooner.",
+      "失败域名服务器被跳过的秒数。之后会以清零的失败计数重试。0 表示默认的 30。\n\n示例：上游恢复较慢时用 60；想更快重试不稳定的服务器用 10。",
     ),
     "dnsNameserverHint": MessageLookupByLibrary.simpleMessage(
-      "The servers that answer everything the policy does not match. Each is an address or an encrypted URL.\n\nExample: https://doh.pub/dns-query together with tls://223.5.5.5:853.",
+      "应答所有未匹配策略内容的服务器。每项是地址或加密 URL。\n\n示例：https://doh.pub/dns-query 与 tls://223.5.5.5:853。",
     ),
     "dnsNameserverMaxFails": MessageLookupByLibrary.simpleMessage(
-      "Nameserver Max Fails",
+      "域名服务器最大失败次数",
     ),
     "dnsNameserverMaxFailsHint": MessageLookupByLibrary.simpleMessage(
-      "How many failures in a row take a nameserver out of rotation. Every address is counted on its own and a success resets its count. 0 never takes a server out.\n\nExample: 3 is the default: after three silent or broken exchanges that address is skipped until its cooldown ends.",
+      "连续失败多少次会将域名服务器移出轮换。每个地址单独计数，成功一次即重置。0 表示从不移出。\n\n示例：默认 3：连续三次沉默或异常的交换后，该地址会被跳过，直到冷却结束。",
     ),
     "dnsNameserverPolicyHint": MessageLookupByLibrary.simpleMessage(
-      "Per-domain server lists that win over the nameserver. A key is a domain, a geosite: set or a rule-set: name.\n\nExample: geosite:cn -> 223.5.5.5 and +.company.com -> tls://10.0.0.1.",
+      "按域名划分、优先于域名服务器的服务器列表。键可以是域名、geosite: 集合或 rule-set: 名称。\n\n示例：geosite:cn -> 223.5.5.5，+.company.com -> tls://10.0.0.1。",
     ),
     "dnsOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "添加的项会覆写所有 URL 和文件配置的 DNS，未添加的项沿用配置自身的设置。自定义配置的 DNS 在其内容中设置。",
     ),
     "dnsPreferH3Hint": MessageLookupByLibrary.simpleMessage(
-      "Asks DoH servers over HTTP/3 when they offer it, and over HTTP/2 otherwise.\n\nExample: tls://dns.google answers faster over QUIC on a lossy mobile network.",
+      "DoH 服务器支持时通过 HTTP/3 查询，否则通过 HTTP/2。\n\n示例：在有丢包的移动网络中，tls://dns.google 通过 QUIC 应答更快。",
     ),
     "dnsProxyServerNameserverHint": MessageLookupByLibrary.simpleMessage(
-      "Servers that resolve the hostnames of the proxy servers themselves, so a node named by a domain can be dialed before the tunnel exists.\n\nExample: 223.5.5.5 keeps the nodes reachable while the tunnel is starting.",
+      "解析代理服务器自身主机名的服务器，使以域名指定的节点在隧道建立前即可连接。\n\n示例：223.5.5.5 可在隧道启动期间保持节点可达。",
     ),
     "dnsProxyServerNameserverPolicyHint": MessageLookupByLibrary.simpleMessage(
-      "Per-domain servers for the proxy server lookup, in the same syntax as the nameserver policy.\n\nExample: +.node.example -> 10.0.0.1 when the nodes live in the LAN.",
+      "用于代理服务器查询的按域名服务器，语法与域名服务器策略相同。\n\n示例：节点位于局域网时 +.node.example -> 10.0.0.1。",
     ),
     "dnsQueries": MessageLookupByLibrary.simpleMessage("DNS查询"),
     "dnsRespectRulesHint": MessageLookupByLibrary.simpleMessage(
-      "Sends the resolver\'s own connections through the proxy rules instead of DIRECT. It needs a Proxy Server Nameserver, otherwise the core rejects the config.\n\nExample: with a rule that sends DNS to a proxy, queries leave through the tunnel.",
+      "让解析器自身的连接走代理规则而不是 DIRECT。需要配置 Proxy Server Nameserver，否则内核会拒绝该配置。\n\n示例：若规则将 DNS 发往代理，查询就会经隧道发出。",
     ),
     "dnsUseHostsHint": MessageLookupByLibrary.simpleMessage(
-      "Answers the names of the profile\'s hosts section locally instead of asking an upstream.\n\nExample: with a hosts entry for router.lan, that name resolves even in Fake-IP mode.",
+      "直接在本地应答配置文件 hosts 段中的名称，不再询问上游。\n\n示例：为 router.lan 配置 hosts 条目后，即使处于 Fake-IP 模式也能解析该名称。",
     ),
     "dnsUseSystemHostsHint": MessageLookupByLibrary.simpleMessage(
-      "Also reads the system hosts file, /etc/hosts or C:\\Windows\\System32\\drivers\\etc\\hosts.\n\nExample: a name another program added there resolves without a profile entry.",
+      "同时读取系统 hosts 文件，/etc/hosts 或 C:\\Windows\\System32\\drivers\\etc\\hosts。\n\n示例：其他程序写入其中的名称无需配置条目即可解析。",
     ),
     "docked": MessageLookupByLibrary.simpleMessage("固定"),
     "domain": MessageLookupByLibrary.simpleMessage("域名"),
@@ -793,7 +793,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "generalOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "添加的项会覆写所有配置的对应设置，未添加的项沿用配置自身的设置，配置未设置时使用内核默认值。",
     ),
-    "geoResources": MessageLookupByLibrary.simpleMessage("Geo"),
+    "geoResources": MessageLookupByLibrary.simpleMessage("地理位置"),
     "geoSkipped": m30,
     "geoUpdated": m31,
     "geodataLoader": MessageLookupByLibrary.simpleMessage("Geo低内存模式"),

@@ -619,125 +619,125 @@ class MessageLookup extends MessageLookupByLibrary {
     "disconnected": MessageLookupByLibrary.simpleMessage("연결 끊김"),
     "discoverNewVersion": MessageLookupByLibrary.simpleMessage("새 버전 발견"),
     "dnsCacheAlgorithmHint": MessageLookupByLibrary.simpleMessage(
-      "How the cache evicts answers: lru drops the least recently used one, arc balances recent and frequent names and keeps hot ones longer.\n\nExample: arc on a busy network with a small cache size.",
+      "캐시가 응답을 비우는 방식입니다. lru는 가장 오래 사용하지 않은 항목을 버리고, arc는 최근 이름과 자주 쓰는 이름의 균형을 맞추며 인기 이름을 더 오래 유지합니다.\n\n예: 작은 캐시 크기의 바쁜 네트워크에서는 arc를 사용하세요.",
     ),
     "dnsCacheCleared": MessageLookupByLibrary.simpleMessage("DNS 캐시를 지웠습니다"),
     "dnsCacheMaxSizeHint": MessageLookupByLibrary.simpleMessage(
-      "How many answers the cache holds. A larger cache rides out a longer outage of the upstreams.\n\nExample: 4096 is the default; 8192 suits a network with many devices.",
+      "캐시가 보관하는 응답 수입니다. 캐시가 클수록 업스트림의 긴 장애를 버팁니다.\n\n예: 기본값은 4096이며, 8192는 기기가 많은 네트워크에 맞습니다.",
     ),
     "dnsDefaultNameserverHint": MessageLookupByLibrary.simpleMessage(
-      "Plain-IP servers that resolve the hostnames of the other servers here, such as DoH endpoints. Keep at least two.\n\nExample: 223.5.5.5 and 8.8.8.8 resolve dns.google before DoH can start.",
+      "DoH 엔드포인트처럼 이 섹션의 다른 서버 이름을 확인하는 일반 IP 서버입니다. 최소 두 개를 두세요.\n\n예: 223.5.5.5와 8.8.8.8은 DoH가 시작되기 전에 dns.google을 확인합니다.",
     ),
     "dnsDirectNameserverFollowPolicyHint": MessageLookupByLibrary.simpleMessage(
-      "Lets the direct nameservers follow the policy and its rule sets instead of being one flat list.\n\nExample: with a policy naming a local rule-set, direct connections resolve those names on the LAN server.",
+      "직접 네임서버가 단순한 평면 목록이 아니라 정책과 그 규칙 집합을 따르게 합니다.\n\n예: 로컬 rule-set을 지정한 정책이 있으면 직접 연결은 LAN 서버에서 그 이름을 확인합니다.",
     ),
     "dnsDirectNameserverHint": MessageLookupByLibrary.simpleMessage(
-      "Servers the DIRECT outbound resolves through, that is for hosts reached outside the tunnel.\n\nExample: 192.168.1.1 resolves LAN names for direct connections only.",
+      "DIRECT 아웃바운드가 이름을 확인하는 서버, 즉 터널 밖에서 접속하는 호스트용입니다.\n\n예: 192.168.1.1은 직접 연결에 대해서만 LAN 이름을 확인합니다.",
     ),
     "dnsEnableHint": MessageLookupByLibrary.simpleMessage(
-      "Turns the app\'s own resolver on. While it is off, the system resolver answers every query and the rest of this section has no effect.\n\nExample: keep it on to use Fake-IP, nameserver policies or the fallback.",
+      "앱 자체 리졸버를 켭니다. 꺼져 있으면 모든 쿼리에 시스템 리졸버가 응답하며 이 섹션의 나머지 설정은 아무 효과도 없습니다.\n\n예: Fake-IP, 네임서버 정책 또는 폴백을 쓰려면 켜 두세요.",
     ),
     "dnsEnhancedModeHint": MessageLookupByLibrary.simpleMessage(
-      "normal returns real addresses, redir-host resolves the real host of a sniffed connection, fake-ip answers at once with an address from its range and resolves the name only when a connection needs it.\n\nExample: fake-ip is what makes the first visit fast.",
+      "normal은 실제 주소를 반환하고, redir-host는 스니핑된 연결의 실제 호스트를 확인하며, fake-ip는 자신의 범위에서 주소를 골라 즉시 응답하고 연결이 필요할 때만 이름을 확인합니다.\n\n예: 첫 방문을 빠르게 만드는 것은 fake-ip입니다.",
     ),
     "dnsFakeIpFilterHint": MessageLookupByLibrary.simpleMessage(
-      "Names that keep real addresses. An entry is a domain (+.example.com), a geosite: set or a rule-set: name; in rule mode it is a full rule.\n\nExample: geosite:private keeps local names real.",
+      "실제 주소를 유지하는 이름입니다. 항목은 도메인(+.example.com), geosite: 집합 또는 rule-set: 이름이며, rule 모드에서는 전체 규칙입니다.\n\n예: geosite:private는 로컬 이름을 실제 주소로 유지합니다.",
     ),
     "dnsFakeIpFilterModeHint": MessageLookupByLibrary.simpleMessage(
-      "blacklist keeps the listed names real, whitelist fakes only them, rule matches the entries as rules.\n\nExample: whitelist with geosite:gfw fakes only blocked sites.",
+      "blacklist는 나열된 이름을 실제로 유지하고, whitelist는 그 이름만 가짜로 만들며, rule은 항목을 규칙으로 처리합니다.\n\n예: geosite:gfw와 함께 whitelist를 쓰면 차단된 사이트만 가짜로 만듭니다.",
     ),
     "dnsFakeIpRange6Hint": MessageLookupByLibrary.simpleMessage(
-      "The IPv6 range for fake addresses, used only with IPv6 on. Left empty, fake-IP stays IPv4-only.\n\nExample: fc00::1/64.",
+      "가짜 주소용 IPv6 범위로, IPv6가 켜져 있을 때만 사용됩니다. 비워 두면 Fake-IP는 IPv4 전용으로 남습니다.\n\n예: fc00::1/64.",
     ),
     "dnsFakeIpRangeHint": MessageLookupByLibrary.simpleMessage(
-      "The IPv4 range fake addresses come from, usually a /16. It must not overlap your LAN.\n\nExample: 198.18.0.1/16, the default; 10.7.0.1/16 when that subnet is free.",
+      "가짜 주소가 나오는 IPv4 범위로, 보통 /16입니다. LAN과 겹치면 안 됩니다.\n\n예: 기본값은 198.18.0.1/16이며, 해당 서브넷이 비어 있으면 10.7.0.1/16을 쓰세요.",
     ),
     "dnsFakeIpTtlHint": MessageLookupByLibrary.simpleMessage(
-      "Seconds a fake address lives in the cache. Once it expires the next query gets a new address, which some apps read as a new host.\n\nExample: 1 is the default; 60 suits an app that reconnects when the address changes.",
+      "가짜 주소가 캐시에 남는 시간(초)입니다. 만료되면 다음 쿼리는 새 주소를 받고, 일부 앱은 이를 새 호스트로 인식합니다.\n\n예: 기본값은 1이며, 주소가 바뀌면 다시 연결하는 앱에는 60이 맞습니다.",
     ),
     "dnsFallbackFilterDomainHint": MessageLookupByLibrary.simpleMessage(
-      "Extra names treated as censored, on top of the geosite sets.\n\nExample: +.twitter.com.",
+      "geosite 집합에 더해 검열된 것으로 보는 추가 이름입니다.\n\n예: +.twitter.com.",
     ),
     "dnsFallbackFilterGeoipCodeHint": MessageLookupByLibrary.simpleMessage(
-      "The country the GeoIP check uses.\n\nExample: CN, the default; RU on a Russian network.",
+      "GeoIP 검사에 쓰는 국가입니다.\n\n예: 기본값 CN, 러시아 네트워크에서는 RU.",
     ),
     "dnsFallbackFilterGeoipHint": MessageLookupByLibrary.simpleMessage(
-      "Treats a main answer that falls into the GeoIP country as censored and asks the fallback. It needs the GeoIP database.\n\nExample: with CN a Chinese answer for a blocked site goes to the fallback.",
+      "기본 응답의 주소가 GeoIP 국가에 속하면 검열된 것으로 보고 폴백에 질의합니다. GeoIP 데이터베이스가 필요합니다.\n\n예: CN이면 차단된 사이트에 대한 중국 응답이 폴백으로 갑니다.",
     ),
     "dnsFallbackFilterGeositeHint": MessageLookupByLibrary.simpleMessage(
-      "Name sets whose answers always go to the fallback.\n\nExample: geosite:gfw.",
+      "응답이 항상 폴백으로 가는 이름 집합입니다.\n\n예: geosite:gfw.",
     ),
     "dnsFallbackFilterIpcidrHint": MessageLookupByLibrary.simpleMessage(
-      "Address ranges whose answers always go to the fallback.\n\nExample: 127.0.0.0/8 catches a hijacked local resolver.",
+      "응답이 항상 폴백으로 가는 주소 범위입니다.\n\n예: 127.0.0.0/8은 하이재킹된 로컬 리졸버를 잡아냅니다.",
     ),
     "dnsFallbackHedgeDelay": MessageLookupByLibrary.simpleMessage(
-      "Fallback Hedge Delay (ms)",
+      "폴백 대기 시간(ms)",
     ),
     "dnsFallbackHedgeDelayHint": MessageLookupByLibrary.simpleMessage(
-      "Milliseconds to wait for the main group before the fallback is asked in parallel. 0 turns it off, and the fallback is asked only once the main group has answered badly or not at all.\n\nWhy: a nameserver that swallows packets never refuses the query, so the core used to wait out the whole exchange, up to five seconds, for every name. With a delay the fallback is asked early and whichever answers first wins, so a dead main server costs that delay plus one fallback round trip.\n\nExamples: 300 on a network whose main DNS often goes silent; 800 when the main server is merely slow; 0 to keep the fallback quiet. Without fallback servers it does nothing.",
+      "폴백을 병렬로 질의하기 전에 기본 그룹을 기다리는 시간(밀리초)입니다. 0이면 끄며, 기본 그룹이 나쁘게 응답했거나 응답하지 않았을 때만 폴백을 질의합니다.\n\n이유: 패킷을 삼키는 네임서버는 질의를 거부하지 않으므로 코어는 이름마다 최대 5초까지 전체 교환을 기다려야 했습니다. 지연을 두면 폴백을 미리 질의하고 먼저 응답한 쪽이 이기므로, 죽은 기본 서버는 그 지연과 폴백 왕복 한 번만큼만 손해입니다.\n\n예: 기본 DNS가 자주 침묵하는 네트워크에서는 300, 단순히 느린 경우에는 800, 폴백을 조용히 두려면 0입니다. 폴백 서버가 없으면 아무 일도 하지 않습니다.",
     ),
     "dnsFallbackHint": MessageLookupByLibrary.simpleMessage(
-      "Servers asked when a main answer looks censored: empty, a server failure, or an address the fallback filter matches. They also serve when every main server is failing.\n\nExample: tls://8.8.4.4 answers the names a poisoned local server blanks out.",
+      "기본 응답이 검열된 것으로 보일 때(비어 있음, 서버 오류, 폴백 필터와 일치하는 주소) 질의하는 서버입니다. 모든 기본 서버가 실패할 때도 이들이 응답합니다.\n\n예: tls://8.8.4.4는 오염된 로컬 서버가 비워 버린 이름에 응답합니다.",
     ),
     "dnsFallbackLazyQueryHint": MessageLookupByLibrary.simpleMessage(
-      "Off, the fallback is queried in parallel with the main group and its answer is used only when needed. On, it is queried only after a dirty main answer, which saves queries but adds a round trip.\n\nExample: keep it off for the fastest failover.",
+      "끄면 폴백을 기본 그룹과 병렬로 질의하고 필요할 때만 그 응답을 씁니다. 켜면 나쁜 기본 응답 뒤에만 질의하므로 쿼리는 줄지만 왕복이 한 번 늘어납니다.\n\n예: 가장 빠른 전환을 원하면 꺼 두세요.",
     ),
     "dnsHijackDesc": MessageLookupByLibrary.simpleMessage(
       "추가하지 않으면 53번 포트로 가는 모든 DNS 쿼리를 하이재킹합니다(any:53).",
     ),
     "dnsHijacking": MessageLookupByLibrary.simpleMessage("DNS 하이재킹"),
     "dnsIpv6Hint": MessageLookupByLibrary.simpleMessage(
-      "Lets the resolver ask upstreams for AAAA records. With it off only IPv4 answers come back, which hides a broken IPv6 setup.\n\nExample: turn it off when sites open slowly on a network with half-working IPv6.",
+      "리졸버가 업스트림에 AAAA 레코드를 요청하도록 허용합니다. 끄면 IPv4 응답만 오므로 잘못된 IPv6 설정이 드러나지 않습니다.\n\n예: IPv6가 반쯤만 동작하는 네트워크에서 사이트가 느리게 열리면 끄세요.",
     ),
     "dnsIpv6TimeoutHint": MessageLookupByLibrary.simpleMessage(
-      "Milliseconds the resolver waits for an AAAA answer before it goes on with the A record. The default is 100.\n\nExample: 300 on a slow IPv6 uplink, so its answers are not dropped while they are still useful.",
+      "리졸버가 A 레코드로 넘어가기 전에 AAAA 응답을 기다리는 시간(밀리초)입니다. 기본값은 100입니다.\n\n예: 느린 IPv6 업링크에서는 300으로 두어 아직 쓸모 있는 응답을 버리지 않게 하세요.",
     ),
     "dnsListenHint": MessageLookupByLibrary.simpleMessage(
-      "The address the resolver listens on for plain DNS, in host:port form. Left empty, the resolver stays internal and apps reach it only through TUN or redir.\n\nExample: 127.0.0.1:1053 answers queries from this device alone.",
+      "리졸버가 일반 DNS를 수신하는 주소로, host:port 형식입니다. 비워 두면 리졸버는 내부에만 머물고 앱은 TUN이나 redir를 통해서만 접근합니다.\n\n예: 127.0.0.1:1053은 이 기기의 쿼리에만 응답합니다.",
     ),
     "dnsListenRoutingMarkHint": MessageLookupByLibrary.simpleMessage(
-      "Linux only. Sets the routing mark (fwmark) of the DNS listening socket, so policy routing sends its traffic through the table that mark names.\n\nExample: 233 keeps the resolver\'s replies on the physical interface while the tunnel carries everything else.",
+      "Linux 전용. DNS 수신 소켓의 라우팅 마크(fwmark)를 지정하여 정책 라우팅이 해당 마크가 가리키는 테이블로 트래픽을 보내게 합니다.\n\n예: 233은 터널이 나머지를 옮기는 동안 리졸버의 응답을 물리 인터페이스에 유지합니다.",
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("DNS 모드"),
     "dnsNameserverCooldown": MessageLookupByLibrary.simpleMessage(
-      "Nameserver Cooldown (s)",
+      "네임서버 대기 시간(초)",
     ),
     "dnsNameserverCooldownHint": MessageLookupByLibrary.simpleMessage(
-      "Seconds a failing nameserver is skipped for. Then it is tried again with a clean failure count. 0 means the default 30.\n\nExample: 60 when an upstream recovers slowly; 10 to retry a flapping one sooner.",
+      "실패한 네임서버를 건너뛰는 시간(초)입니다. 이후 실패 횟수를 새로 시작하며 다시 시도합니다. 0은 기본값 30을 뜻합니다.\n\n예: 업스트림이 느리게 복구되면 60, 불안정한 서버를 더 빨리 재시도하려면 10입니다.",
     ),
     "dnsNameserverHint": MessageLookupByLibrary.simpleMessage(
-      "The servers that answer everything the policy does not match. Each is an address or an encrypted URL.\n\nExample: https://doh.pub/dns-query together with tls://223.5.5.5:853.",
+      "정책과 일치하지 않는 모든 것에 응답하는 서버입니다. 각 항목은 주소 또는 암호화된 URL입니다.\n\n예: https://doh.pub/dns-query와 tls://223.5.5.5:853.",
     ),
     "dnsNameserverMaxFails": MessageLookupByLibrary.simpleMessage(
-      "Nameserver Max Fails",
+      "네임서버 최대 실패 횟수",
     ),
     "dnsNameserverMaxFailsHint": MessageLookupByLibrary.simpleMessage(
-      "How many failures in a row take a nameserver out of rotation. Every address is counted on its own and a success resets its count. 0 never takes a server out.\n\nExample: 3 is the default: after three silent or broken exchanges that address is skipped until its cooldown ends.",
+      "연속 몇 번 실패해야 네임서버가 순환에서 빠지는지입니다. 각 주소는 따로 계산되며 성공하면 횟수가 초기화됩니다. 0이면 절대 빼지 않습니다.\n\n예: 기본값 3: 침묵하거나 깨진 교환이 세 번 이어지면 해당 주소는 대기 시간이 끝날 때까지 건너뜁니다.",
     ),
     "dnsNameserverPolicyHint": MessageLookupByLibrary.simpleMessage(
-      "Per-domain server lists that win over the nameserver. A key is a domain, a geosite: set or a rule-set: name.\n\nExample: geosite:cn -> 223.5.5.5 and +.company.com -> tls://10.0.0.1.",
+      "네임서버보다 우선하는 도메인별 서버 목록입니다. 키는 도메인, geosite: 집합 또는 rule-set: 이름입니다.\n\n예: geosite:cn -> 223.5.5.5, +.company.com -> tls://10.0.0.1.",
     ),
     "dnsOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "여기에 추가한 항목은 모든 URL 및 파일 프로필의 DNS를 대체합니다. 추가하지 않은 항목은 프로필 자체 설정을 유지합니다. 사용자 지정 프로필은 내용에서 DNS를 설정합니다.",
     ),
     "dnsPreferH3Hint": MessageLookupByLibrary.simpleMessage(
-      "Asks DoH servers over HTTP/3 when they offer it, and over HTTP/2 otherwise.\n\nExample: tls://dns.google answers faster over QUIC on a lossy mobile network.",
+      "DoH 서버가 지원하면 HTTP/3로, 아니면 HTTP/2로 질의합니다.\n\n예: tls://dns.google은 패킷 손실이 있는 모바일 네트워크에서 QUIC로 더 빠르게 응답합니다.",
     ),
     "dnsProxyServerNameserverHint": MessageLookupByLibrary.simpleMessage(
-      "Servers that resolve the hostnames of the proxy servers themselves, so a node named by a domain can be dialed before the tunnel exists.\n\nExample: 223.5.5.5 keeps the nodes reachable while the tunnel is starting.",
+      "프록시 서버 자체의 호스트 이름을 확인하는 서버로, 도메인으로 지정된 노드를 터널이 생기기 전에 연결할 수 있게 합니다.\n\n예: 223.5.5.5는 터널이 시작되는 동안 노드를 연결 가능하게 유지합니다.",
     ),
     "dnsProxyServerNameserverPolicyHint": MessageLookupByLibrary.simpleMessage(
-      "Per-domain servers for the proxy server lookup, in the same syntax as the nameserver policy.\n\nExample: +.node.example -> 10.0.0.1 when the nodes live in the LAN.",
+      "프록시 서버 조회를 위한 도메인별 서버로, 네임서버 정책과 같은 문법을 씁니다.\n\n예: 노드가 LAN에 있으면 +.node.example -> 10.0.0.1.",
     ),
     "dnsQueries": MessageLookupByLibrary.simpleMessage("DNS 쿼리"),
     "dnsRespectRulesHint": MessageLookupByLibrary.simpleMessage(
-      "Sends the resolver\'s own connections through the proxy rules instead of DIRECT. It needs a Proxy Server Nameserver, otherwise the core rejects the config.\n\nExample: with a rule that sends DNS to a proxy, queries leave through the tunnel.",
+      "리졸버 자체 연결을 DIRECT 대신 프록시 규칙을 통해 보냅니다. Proxy Server Nameserver가 필요하며, 없으면 코어가 설정을 거부합니다.\n\n예: DNS를 프록시로 보내는 규칙이 있으면 쿼리가 터널을 통해 나갑니다.",
     ),
     "dnsUseHostsHint": MessageLookupByLibrary.simpleMessage(
-      "Answers the names of the profile\'s hosts section locally instead of asking an upstream.\n\nExample: with a hosts entry for router.lan, that name resolves even in Fake-IP mode.",
+      "업스트림에 묻지 않고 프로필 hosts 섹션의 이름에 로컬로 응답합니다.\n\n예: router.lan에 대한 hosts 항목이 있으면 Fake-IP 모드에서도 그 이름이 확인됩니다.",
     ),
     "dnsUseSystemHostsHint": MessageLookupByLibrary.simpleMessage(
-      "Also reads the system hosts file, /etc/hosts or C:\\Windows\\System32\\drivers\\etc\\hosts.\n\nExample: a name another program added there resolves without a profile entry.",
+      "시스템 hosts 파일(/etc/hosts 또는 C:\\Windows\\System32\\drivers\\etc\\hosts)도 읽습니다.\n\n예: 다른 프로그램이 그곳에 추가한 이름은 프로필 항목 없이도 확인됩니다.",
     ),
     "docked": MessageLookupByLibrary.simpleMessage("고정"),
     "domain": MessageLookupByLibrary.simpleMessage("도메인"),
@@ -847,7 +847,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "generalOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "여기에 추가한 항목은 모든 프로필의 해당 설정을 대체합니다. 추가하지 않은 항목은 프로필 자체 설정을 유지하며, 프로필에 없으면 코어 기본값을 사용합니다.",
     ),
-    "geoResources": MessageLookupByLibrary.simpleMessage("Geo"),
+    "geoResources": MessageLookupByLibrary.simpleMessage("지오"),
     "geoSkipped": m30,
     "geoUpdated": m31,
     "geodataLoader": MessageLookupByLibrary.simpleMessage("Geo 저메모리 모드"),
@@ -1072,7 +1072,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "lineIssueTip": m44,
     "lineWrap": MessageLookupByLibrary.simpleMessage("자동 줄 바꿈"),
     "link": MessageLookupByLibrary.simpleMessage("링크"),
-    "liquidGlass": MessageLookupByLibrary.simpleMessage("Liquid Glass"),
+    "liquidGlass": MessageLookupByLibrary.simpleMessage("리퀴드 글래스"),
     "list": MessageLookupByLibrary.simpleMessage("목록"),
     "listen": MessageLookupByLibrary.simpleMessage("수신"),
     "listenRoutingMark": MessageLookupByLibrary.simpleMessage("수신 라우팅 마크"),
@@ -1100,7 +1100,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "log": MessageLookupByLibrary.simpleMessage("로그"),
     "logLevel": MessageLookupByLibrary.simpleMessage("로그 수준"),
-    "logcat": MessageLookupByLibrary.simpleMessage("Logcat"),
+    "logcat": MessageLookupByLibrary.simpleMessage("로그캡처"),
     "logcatDesc": MessageLookupByLibrary.simpleMessage(
       "Logcat을 끄면 로그 항목이 숨겨집니다.",
     ),

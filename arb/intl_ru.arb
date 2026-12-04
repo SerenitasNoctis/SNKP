@@ -713,7 +713,7 @@
   "resourceUpdateIntervalTip": "Интервал автообновления должен быть больше 0",
   "hours": "часов",
   "minutes": "минут",
-  "geoResources": "Geo",
+  "geoResources": "Гео",
   "geoSkipped": "{name}: уже последняя версия",
   "geoUpdated": "{name}: обновлено",
   "secondsCount": "{count, plural, one{{count} секунда} few{{count} секунды} many{{count} секунд} other{{count} секунды}}",

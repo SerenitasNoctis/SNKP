@@ -189,7 +189,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "${label} sigue en uso en ${profiles}, que dejarán de funcionar correctamente si se elimina. ¿Seguro que quieres eliminarlo?";
 
   static String m66(count, label) =>
-      "${Intl.plural(count, one: '1 proxy', other: '${label} proxies')}";
+      "${Intl.plural(count, one: '1 proxy', other: '${label} servidores proxy')}";
 
   static String m67(name, count) => "${name} y otros (${count} proxies)";
 
@@ -342,7 +342,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "allowedIps": MessageLookupByLibrary.simpleMessage("IP permitidas"),
     "alreadyInLocalProxies": m2,
     "answers": MessageLookupByLibrary.simpleMessage("Respuestas"),
-    "app": MessageLookupByLibrary.simpleMessage("App"),
+    "app": MessageLookupByLibrary.simpleMessage("Aplicación"),
     "appAccessControl": MessageLookupByLibrary.simpleMessage(
       "Control de acceso de apps",
     ),
@@ -787,127 +787,127 @@ class MessageLookup extends MessageLookupByLibrary {
       "Nueva versión disponible",
     ),
     "dnsCacheAlgorithmHint": MessageLookupByLibrary.simpleMessage(
-      "How the cache evicts answers: lru drops the least recently used one, arc balances recent and frequent names and keeps hot ones longer.\n\nExample: arc on a busy network with a small cache size.",
+      "Cómo desaloja el caché las respuestas: lru elimina la usada menos recientemente, arc equilibra los nombres recientes y frecuentes y conserva más tiempo los populares.\n\nEjemplo: arc en una red con mucho tráfico y un caché pequeño.",
     ),
     "dnsCacheCleared": MessageLookupByLibrary.simpleMessage(
       "Caché DNS borrada",
     ),
     "dnsCacheMaxSizeHint": MessageLookupByLibrary.simpleMessage(
-      "How many answers the cache holds. A larger cache rides out a longer outage of the upstreams.\n\nExample: 4096 is the default; 8192 suits a network with many devices.",
+      "Cuántas respuestas guarda el caché. Un caché mayor soporta una caída más larga de los servidores remotos.\n\nEjemplo: 4096 es el valor predeterminado; 8192 va bien en una red con muchos dispositivos.",
     ),
     "dnsDefaultNameserverHint": MessageLookupByLibrary.simpleMessage(
-      "Plain-IP servers that resolve the hostnames of the other servers here, such as DoH endpoints. Keep at least two.\n\nExample: 223.5.5.5 and 8.8.8.8 resolve dns.google before DoH can start.",
+      "Servidores con IP simple que resuelven los nombres de los demás servidores de esta sección, como los puntos de conexión DoH. Mantén al menos dos.\n\nEjemplo: 223.5.5.5 y 8.8.8.8 resuelven dns.google antes de que DoH pueda arrancar.",
     ),
     "dnsDirectNameserverFollowPolicyHint": MessageLookupByLibrary.simpleMessage(
-      "Lets the direct nameservers follow the policy and its rule sets instead of being one flat list.\n\nExample: with a policy naming a local rule-set, direct connections resolve those names on the LAN server.",
+      "Permite que los servidores de nombres directos sigan la política y sus conjuntos de reglas en lugar de ser una lista plana.\n\nEjemplo: con una política que nombra un conjunto de reglas local, las conexiones directas resuelven esos nombres en el servidor local.",
     ),
     "dnsDirectNameserverHint": MessageLookupByLibrary.simpleMessage(
-      "Servers the DIRECT outbound resolves through, that is for hosts reached outside the tunnel.\n\nExample: 192.168.1.1 resolves LAN names for direct connections only.",
+      "Servidores por los que la salida DIRECT resuelve los nombres, es decir, para hosts alcanzados fuera del túnel.\n\nEjemplo: 192.168.1.1 resuelve nombres locales solo para conexiones directas.",
     ),
     "dnsEnableHint": MessageLookupByLibrary.simpleMessage(
-      "Turns the app\'s own resolver on. While it is off, the system resolver answers every query and the rest of this section has no effect.\n\nExample: keep it on to use Fake-IP, nameserver policies or the fallback.",
+      "Activa el resolvedor propio de la aplicación. Mientras está desactivado, el resolvedor del sistema responde a todas las consultas y el resto de esta sección no tiene efecto.\n\nEjemplo: déjalo activado para usar Fake-IP, las políticas de servidores de nombres o el respaldo.",
     ),
     "dnsEnhancedModeHint": MessageLookupByLibrary.simpleMessage(
-      "normal returns real addresses, redir-host resolves the real host of a sniffed connection, fake-ip answers at once with an address from its range and resolves the name only when a connection needs it.\n\nExample: fake-ip is what makes the first visit fast.",
+      "normal devuelve direcciones reales, redir-host resuelve el host real de una conexión interceptada, fake-ip responde al instante con una dirección de su rango y solo resuelve el nombre cuando una conexión lo necesita.\n\nEjemplo: fake-ip es lo que hace rápida la primera visita.",
     ),
     "dnsFakeIpFilterHint": MessageLookupByLibrary.simpleMessage(
-      "Names that keep real addresses. An entry is a domain (+.example.com), a geosite: set or a rule-set: name; in rule mode it is a full rule.\n\nExample: geosite:private keeps local names real.",
+      "Nombres que conservan direcciones reales. Una entrada es un dominio (+.example.com), un conjunto geosite: o un nombre rule-set:; en modo rule es una regla completa.\n\nEjemplo: geosite:private mantiene reales los nombres locales.",
     ),
     "dnsFakeIpFilterModeHint": MessageLookupByLibrary.simpleMessage(
-      "blacklist keeps the listed names real, whitelist fakes only them, rule matches the entries as rules.\n\nExample: whitelist with geosite:gfw fakes only blocked sites.",
+      "blacklist mantiene reales los nombres listados, whitelist solo los falsifica a ellos, rule trata las entradas como reglas.\n\nEjemplo: whitelist con geosite:gfw solo falsifica los sitios bloqueados.",
     ),
     "dnsFakeIpRange6Hint": MessageLookupByLibrary.simpleMessage(
-      "The IPv6 range for fake addresses, used only with IPv6 on. Left empty, fake-IP stays IPv4-only.\n\nExample: fc00::1/64.",
+      "Rango IPv6 de las direcciones falsas, usado solo con IPv6 activado. Si se deja vacío, Fake-IP se queda solo en IPv4.\n\nEjemplo: fc00::1/64.",
     ),
     "dnsFakeIpRangeHint": MessageLookupByLibrary.simpleMessage(
-      "The IPv4 range fake addresses come from, usually a /16. It must not overlap your LAN.\n\nExample: 198.18.0.1/16, the default; 10.7.0.1/16 when that subnet is free.",
+      "Rango IPv4 del que salen las direcciones falsas, normalmente un /16. No debe solaparse con tu red local.\n\nEjemplo: 198.18.0.1/16, el predeterminado; 10.7.0.1/16 cuando esa subred está libre.",
     ),
     "dnsFakeIpTtlHint": MessageLookupByLibrary.simpleMessage(
-      "Seconds a fake address lives in the cache. Once it expires the next query gets a new address, which some apps read as a new host.\n\nExample: 1 is the default; 60 suits an app that reconnects when the address changes.",
+      "Segundos que una dirección falsa vive en el caché. Al caducar, la siguiente consulta obtiene una dirección nueva, que algunas aplicaciones interpretan como un host nuevo.\n\nEjemplo: 1 es el predeterminado; 60 va bien para una aplicación que se reconecta al cambiar la dirección.",
     ),
     "dnsFallbackFilterDomainHint": MessageLookupByLibrary.simpleMessage(
-      "Extra names treated as censored, on top of the geosite sets.\n\nExample: +.twitter.com.",
+      "Nombres adicionales tratados como censurados, además de los conjuntos geosite.\n\nEjemplo: +.twitter.com.",
     ),
     "dnsFallbackFilterGeoipCodeHint": MessageLookupByLibrary.simpleMessage(
-      "The country the GeoIP check uses.\n\nExample: CN, the default; RU on a Russian network.",
+      "País que usa la comprobación de GeoIP.\n\nEjemplo: CN, el predeterminado; RU en una red rusa.",
     ),
     "dnsFallbackFilterGeoipHint": MessageLookupByLibrary.simpleMessage(
-      "Treats a main answer that falls into the GeoIP country as censored and asks the fallback. It needs the GeoIP database.\n\nExample: with CN a Chinese answer for a blocked site goes to the fallback.",
+      "Trata como censurada una respuesta principal cuya dirección cae en el país de GeoIP y pregunta al respaldo. Necesita la base de datos GeoIP.\n\nEjemplo: con CN, una respuesta china para un sitio bloqueado va al respaldo.",
     ),
     "dnsFallbackFilterGeositeHint": MessageLookupByLibrary.simpleMessage(
-      "Name sets whose answers always go to the fallback.\n\nExample: geosite:gfw.",
+      "Conjuntos de nombres cuyas respuestas siempre van al respaldo.\n\nEjemplo: geosite:gfw.",
     ),
     "dnsFallbackFilterIpcidrHint": MessageLookupByLibrary.simpleMessage(
-      "Address ranges whose answers always go to the fallback.\n\nExample: 127.0.0.0/8 catches a hijacked local resolver.",
+      "Rangos de direcciones cuyas respuestas siempre van al respaldo.\n\nEjemplo: 127.0.0.0/8 detecta un resolvedor local secuestrado.",
     ),
     "dnsFallbackHedgeDelay": MessageLookupByLibrary.simpleMessage(
-      "Fallback Hedge Delay (ms)",
+      "Retardo del respaldo (ms)",
     ),
     "dnsFallbackHedgeDelayHint": MessageLookupByLibrary.simpleMessage(
-      "Milliseconds to wait for the main group before the fallback is asked in parallel. 0 turns it off, and the fallback is asked only once the main group has answered badly or not at all.\n\nWhy: a nameserver that swallows packets never refuses the query, so the core used to wait out the whole exchange, up to five seconds, for every name. With a delay the fallback is asked early and whichever answers first wins, so a dead main server costs that delay plus one fallback round trip.\n\nExamples: 300 on a network whose main DNS often goes silent; 800 when the main server is merely slow; 0 to keep the fallback quiet. Without fallback servers it does nothing.",
+      "Milisegundos de espera al grupo principal antes de consultar el respaldo en paralelo. 0 lo desactiva: el respaldo solo se consulta cuando el grupo principal ha respondido mal o no ha respondido.\n\nPor qué: un servidor de nombres que se traga los paquetes nunca rechaza la consulta, y el núcleo esperaba todo el intercambio, hasta cinco segundos, por cada nombre. Con un retardo, el respaldo se consulta antes y gana el que responda primero: un servidor principal muerto cuesta solo ese retardo más un viaje al respaldo.\n\nEjemplos: 300 en una red cuyo DNS principal se calla a menudo; 800 cuando solo es lento; 0 para dejar tranquilo el respaldo. Sin servidores de respaldo no hace nada.",
     ),
     "dnsFallbackHint": MessageLookupByLibrary.simpleMessage(
-      "Servers asked when a main answer looks censored: empty, a server failure, or an address the fallback filter matches. They also serve when every main server is failing.\n\nExample: tls://8.8.4.4 answers the names a poisoned local server blanks out.",
+      "Servidores a los que se pregunta cuando una respuesta principal parece censurada: vacía, con error del servidor o con una dirección que coincide con el filtro de respaldo. También sirven cuando fallan todos los principales.\n\nEjemplo: tls://8.8.4.4 responde a los nombres que un servidor local envenenado deja vacíos.",
     ),
     "dnsFallbackLazyQueryHint": MessageLookupByLibrary.simpleMessage(
-      "Off, the fallback is queried in parallel with the main group and its answer is used only when needed. On, it is queried only after a dirty main answer, which saves queries but adds a round trip.\n\nExample: keep it off for the fastest failover.",
+      "Desactivado, el respaldo se consulta en paralelo al grupo principal y su respuesta solo se usa cuando hace falta. Activado, se consulta solo tras una respuesta principal dudosa: ahorra consultas, pero añade un viaje de ida y vuelta.\n\nEjemplo: déjalo desactivado para un conmutador por error más rápido.",
     ),
     "dnsHijackDesc": MessageLookupByLibrary.simpleMessage(
       "Sin esta entrada, TUN secuestra todas las consultas DNS al puerto 53 (any:53).",
     ),
     "dnsHijacking": MessageLookupByLibrary.simpleMessage("Secuestro de DNS"),
     "dnsIpv6Hint": MessageLookupByLibrary.simpleMessage(
-      "Lets the resolver ask upstreams for AAAA records. With it off only IPv4 answers come back, which hides a broken IPv6 setup.\n\nExample: turn it off when sites open slowly on a network with half-working IPv6.",
+      "Permite al resolvedor pedir registros AAAA a los servidores remotos. Sin esta opción solo llegan respuestas IPv4, lo que oculta una configuración IPv6 rota.\n\nEjemplo: desactívala si los sitios abren lento en una red con IPv6 a medias.",
     ),
     "dnsIpv6TimeoutHint": MessageLookupByLibrary.simpleMessage(
-      "Milliseconds the resolver waits for an AAAA answer before it goes on with the A record. The default is 100.\n\nExample: 300 on a slow IPv6 uplink, so its answers are not dropped while they are still useful.",
+      "Milisegundos que el resolvedor espera una respuesta AAAA antes de continuar con el registro A. El valor predeterminado es 100.\n\nEjemplo: 300 en un enlace IPv6 lento, para no descartar respuestas que aún sirven.",
     ),
     "dnsListenHint": MessageLookupByLibrary.simpleMessage(
-      "The address the resolver listens on for plain DNS, in host:port form. Left empty, the resolver stays internal and apps reach it only through TUN or redir.\n\nExample: 127.0.0.1:1053 answers queries from this device alone.",
+      "Dirección en la que el resolvedor escucha DNS sin cifrar, con el formato host:puerto. Si se deja vacía, el resolvedor queda interno y las aplicaciones solo lo alcanzan mediante TUN o redir.\n\nEjemplo: 127.0.0.1:1053 responde solo a las consultas de este dispositivo.",
     ),
     "dnsListenRoutingMarkHint": MessageLookupByLibrary.simpleMessage(
-      "Linux only. Sets the routing mark (fwmark) of the DNS listening socket, so policy routing sends its traffic through the table that mark names.\n\nExample: 233 keeps the resolver\'s replies on the physical interface while the tunnel carries everything else.",
+      "Solo Linux. Define la marca de enrutamiento (fwmark) del socket de escucha DNS, para que el enrutamiento por políticas envíe su tráfico por la tabla que indica esa marca.\n\nEjemplo: 233 mantiene las respuestas del resolvedor en la interfaz física mientras el túnel transporta todo lo demás.",
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("Modo DNS"),
     "dnsNameserverCooldown": MessageLookupByLibrary.simpleMessage(
-      "Nameserver Cooldown (s)",
+      "Espera del servidor de nombres (s)",
     ),
     "dnsNameserverCooldownHint": MessageLookupByLibrary.simpleMessage(
-      "Seconds a failing nameserver is skipped for. Then it is tried again with a clean failure count. 0 means the default 30.\n\nExample: 60 when an upstream recovers slowly; 10 to retry a flapping one sooner.",
+      "Segundos durante los que se omite un servidor de nombres que falla. Después se reintenta con el contador de fallos a cero. 0 significa los 30 predeterminados.\n\nEjemplo: 60 cuando un servidor remoto se recupera despacio; 10 para reintentar antes uno inestable.",
     ),
     "dnsNameserverHint": MessageLookupByLibrary.simpleMessage(
-      "The servers that answer everything the policy does not match. Each is an address or an encrypted URL.\n\nExample: https://doh.pub/dns-query together with tls://223.5.5.5:853.",
+      "Servidores que responden a todo lo que no cubre la política. Cada uno es una dirección o una URL cifrada.\n\nEjemplo: https://doh.pub/dns-query junto con tls://223.5.5.5:853.",
     ),
     "dnsNameserverMaxFails": MessageLookupByLibrary.simpleMessage(
-      "Nameserver Max Fails",
+      "Fallos máx. del servidor de nombres",
     ),
     "dnsNameserverMaxFailsHint": MessageLookupByLibrary.simpleMessage(
-      "How many failures in a row take a nameserver out of rotation. Every address is counted on its own and a success resets its count. 0 never takes a server out.\n\nExample: 3 is the default: after three silent or broken exchanges that address is skipped until its cooldown ends.",
+      "Cuántos fallos seguidos sacan a un servidor de nombres de la rotación. Cada dirección se cuenta por separado y un éxito reinicia su contador. 0 nunca saca a un servidor.\n\nEjemplo: 3 es el predeterminado: tras tres intercambios mudos o rotos, esa dirección se omite hasta que termina su espera.",
     ),
     "dnsNameserverPolicyHint": MessageLookupByLibrary.simpleMessage(
-      "Per-domain server lists that win over the nameserver. A key is a domain, a geosite: set or a rule-set: name.\n\nExample: geosite:cn -> 223.5.5.5 and +.company.com -> tls://10.0.0.1.",
+      "Listas de servidores por dominio que tienen prioridad sobre el servidor de nombres. Una clave es un dominio, un conjunto geosite: o un nombre rule-set:.\n\nEjemplo: geosite:cn -> 223.5.5.5 y +.company.com -> tls://10.0.0.1.",
     ),
     "dnsOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "Las entradas añadidas aquí sustituyen el DNS de todos los perfiles de URL y de archivo; lo que no añadas conserva el ajuste del propio perfil. Los perfiles personalizados definen su DNS en su contenido.",
     ),
     "dnsPreferH3Hint": MessageLookupByLibrary.simpleMessage(
-      "Asks DoH servers over HTTP/3 when they offer it, and over HTTP/2 otherwise.\n\nExample: tls://dns.google answers faster over QUIC on a lossy mobile network.",
+      "Consulta los servidores DoH por HTTP/3 cuando lo ofrecen y por HTTP/2 en caso contrario.\n\nEjemplo: tls://dns.google responde más rápido por QUIC en una red móvil con pérdidas.",
     ),
     "dnsProxyServerNameserverHint": MessageLookupByLibrary.simpleMessage(
-      "Servers that resolve the hostnames of the proxy servers themselves, so a node named by a domain can be dialed before the tunnel exists.\n\nExample: 223.5.5.5 keeps the nodes reachable while the tunnel is starting.",
+      "Servidores que resuelven los nombres de los propios servidores proxy, para poder conectar un nodo definido por un dominio antes de que exista el túnel.\n\nEjemplo: 223.5.5.5 mantiene los nodos accesibles mientras arranca el túnel.",
     ),
     "dnsProxyServerNameserverPolicyHint": MessageLookupByLibrary.simpleMessage(
-      "Per-domain servers for the proxy server lookup, in the same syntax as the nameserver policy.\n\nExample: +.node.example -> 10.0.0.1 when the nodes live in the LAN.",
+      "Servidores por dominio para resolver los servidores proxy, con la misma sintaxis que la política de servidores de nombres.\n\nEjemplo: +.node.example -> 10.0.0.1 cuando los nodos están en la red local.",
     ),
     "dnsQueries": MessageLookupByLibrary.simpleMessage("Consultas DNS"),
     "dnsRespectRulesHint": MessageLookupByLibrary.simpleMessage(
-      "Sends the resolver\'s own connections through the proxy rules instead of DIRECT. It needs a Proxy Server Nameserver, otherwise the core rejects the config.\n\nExample: with a rule that sends DNS to a proxy, queries leave through the tunnel.",
+      "Envía las conexiones del propio resolvedor por las reglas del proxy en lugar de DIRECT. Requiere un Proxy Server Nameserver; de lo contrario, el núcleo rechaza la configuración.\n\nEjemplo: con una regla que envía el DNS a un proxy, las consultas salen por el túnel.",
     ),
     "dnsUseHostsHint": MessageLookupByLibrary.simpleMessage(
-      "Answers the names of the profile\'s hosts section locally instead of asking an upstream.\n\nExample: with a hosts entry for router.lan, that name resolves even in Fake-IP mode.",
+      "Responde localmente a los nombres de la sección hosts del perfil en lugar de preguntar a un servidor remoto.\n\nEjemplo: con una entrada hosts para router.lan, ese nombre se resuelve incluso en modo Fake-IP.",
     ),
     "dnsUseSystemHostsHint": MessageLookupByLibrary.simpleMessage(
-      "Also reads the system hosts file, /etc/hosts or C:\\Windows\\System32\\drivers\\etc\\hosts.\n\nExample: a name another program added there resolves without a profile entry.",
+      "También lee el archivo hosts del sistema, /etc/hosts o C:\\Windows\\System32\\drivers\\etc\\hosts.\n\nEjemplo: un nombre añadido allí por otro programa se resuelve sin una entrada en el perfil.",
     ),
     "docked": MessageLookupByLibrary.simpleMessage("Fija"),
     "domain": MessageLookupByLibrary.simpleMessage("Dominio"),
@@ -1055,7 +1055,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "generalOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "Las entradas añadidas aquí sustituyen el ajuste correspondiente de todos los perfiles; lo que no añadas conserva el ajuste del propio perfil, o el valor predeterminado del núcleo si el perfil no lo define.",
     ),
-    "geoResources": MessageLookupByLibrary.simpleMessage("Geo"),
+    "geoResources": MessageLookupByLibrary.simpleMessage("Recursos Geo"),
     "geoSkipped": m30,
     "geoUpdated": m31,
     "geodataLoader": MessageLookupByLibrary.simpleMessage(
@@ -1335,7 +1335,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "lineIssueTip": m44,
     "lineWrap": MessageLookupByLibrary.simpleMessage("Ajuste de línea"),
     "link": MessageLookupByLibrary.simpleMessage("Enlace"),
-    "liquidGlass": MessageLookupByLibrary.simpleMessage("Liquid Glass"),
+    "liquidGlass": MessageLookupByLibrary.simpleMessage("Vidrio líquido"),
     "list": MessageLookupByLibrary.simpleMessage("Lista"),
     "listen": MessageLookupByLibrary.simpleMessage("Escucha"),
     "listenRoutingMark": MessageLookupByLibrary.simpleMessage(
@@ -1369,7 +1369,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "log": MessageLookupByLibrary.simpleMessage("Registro"),
     "logLevel": MessageLookupByLibrary.simpleMessage("Nivel de registro"),
-    "logcat": MessageLookupByLibrary.simpleMessage("Logcat"),
+    "logcat": MessageLookupByLibrary.simpleMessage("Registro"),
     "logcatDesc": MessageLookupByLibrary.simpleMessage(
       "Si desactivas Logcat, se oculta la entrada de registros.",
     ),
