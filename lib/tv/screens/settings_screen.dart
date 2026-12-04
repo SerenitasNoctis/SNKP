@@ -34,6 +34,9 @@ class SettingsScreen extends ConsumerWidget {
     final locale = ref.watch(
       appSettingProvider.select((state) => state.locale),
     );
+    final autoRun = ref.watch(
+      appSettingProvider.select((state) => state.autoRun),
+    );
     final currentLocale = getLocaleForString(locale);
     return TvScaffold(
       title: appLocalizations.settings,
@@ -63,6 +66,28 @@ class SettingsScreen extends ConsumerWidget {
                   .update(
                     (state) => state.copyWith.tun(enable: !state.tun.enable),
                   );
+            },
+          ),
+          const SizedBox(height: 12),
+          TvListRow(
+            glyph: AppGlyphs.bolt,
+            title: appLocalizations.autoRun,
+            trailing: ExcludeFocus(
+              child: IgnorePointer(
+                child: CommonSwitch(
+                  value: autoRun,
+                  onChanged: (value) {
+                    ref
+                        .read(appSettingProvider.notifier)
+                        .update((state) => state.copyWith(autoRun: value));
+                  },
+                ),
+              ),
+            ),
+            onPressed: () {
+              ref
+                  .read(appSettingProvider.notifier)
+                  .update((state) => state.copyWith(autoRun: !state.autoRun));
             },
           ),
           const SizedBox(height: 12),

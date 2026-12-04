@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/tv/tv_metrics.dart';
+import 'package:fl_clash/tv/widgets/tv_aurora.dart';
 import 'package:fl_clash/tv/widgets/tv_button.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
@@ -23,25 +24,35 @@ class TvScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = this.title;
     return Scaffold(
-      backgroundColor: SurfaceLevel.page.colorOf(context.colorScheme),
+      backgroundColor: const Color(0xFF0E1129),
       body: SafeArea(
-        child: PageFocusScope(
-          child: FocusTraversalGroup(
-            policy: PageTraversalPolicy(),
-            child: Padding(
-              padding: const EdgeInsets.all(tvScreenMargin),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (title != null) ...[
-                    _TvHeader(title: title, canPop: canPop, actions: actions),
-                    const SizedBox(height: tvGap),
-                  ],
-                  Expanded(child: child),
-                ],
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const TvAuroraBackground(),
+            PageFocusScope(
+              child: FocusTraversalGroup(
+                policy: PageTraversalPolicy(),
+                child: Padding(
+                  padding: const EdgeInsets.all(tvScreenMargin),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (title != null) ...[
+                        _TvHeader(
+                          title: title,
+                          canPop: canPop,
+                          actions: actions,
+                        ),
+                        const SizedBox(height: tvGap),
+                      ],
+                      Expanded(child: child),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
