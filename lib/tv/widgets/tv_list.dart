@@ -126,6 +126,7 @@ class TvListRow extends StatelessWidget {
             SizedBox(width: effectiveCompact ? 14 : 18),
           ],
           Expanded(
+            flex: 3,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -154,20 +155,15 @@ class TvListRow extends StatelessWidget {
             ),
           ),
           if (value != null) ...[
-            const SizedBox(width: 16),
-            Flexible(
-              flex: 0,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: effectiveCompact ? 260 : 380,
-                ),
-                child: Text(
-                  value!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: resolvedValueStyle,
-                ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 4,
+              child: Text(
+                value!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: resolvedValueStyle,
               ),
             ),
           ],
