@@ -3,11 +3,13 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/tv/tv_metrics.dart';
+import 'package:fl_clash/tv/widgets/tv_button.dart';
 import 'package:fl_clash/tv/widgets/tv_focus_scope.dart';
 import 'package:fl_clash/tv/widgets/tv_list.dart';
 import 'package:fl_clash/tv/widgets/tv_screen.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/views/profiles/add.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -85,6 +87,15 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
           );
     return TvScaffold(
       title: appLocalizations.profiles,
+      actions: AddProfileMenu(
+        builder: (open) => TvButton(
+          glyph: AppGlyphs.addCircle,
+          circular: true,
+          size: 64,
+          semanticLabel: appLocalizations.addProfile,
+          onPressed: open,
+        ),
+      ),
       child: profiles.isEmpty
           ? content
           : TvFocusScope(focusNode: _targetFocus, child: content),
