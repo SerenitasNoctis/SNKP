@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.1 (2026-12-04)
+
+**Bug Fixes**
+
+- **core** Update the mihomo core to 1.1.0 with crash, race and leak fixes (1e871b1)
+
 ## v1.1.0 (2026-12-04)
 
 **Features**
