@@ -9,6 +9,7 @@ class TvMetrics {
   const TvMetrics._({
     required this.scale,
     required this.screenMargin,
+    required this.verticalMargin,
     required this.navWidth,
     required this.navCollapsedWidth,
     required this.gap,
@@ -26,10 +27,13 @@ class TvMetrics {
   factory TvMetrics.of(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final shortSide = math.min(size.width, size.height);
+    final safeX = (size.width * 0.055).roundToDouble();
+    final safeY = (size.height * 0.055).roundToDouble();
     if (shortSide < 800 || size.width < 1100) {
-      return const TvMetrics._(
+      return TvMetrics._(
         scale: TvLayoutScale.compact,
-        screenMargin: 32,
+        screenMargin: math.max(36.0, safeX),
+        verticalMargin: math.max(32.0, safeY),
         navWidth: 224,
         navCollapsedWidth: 76,
         gap: 16,
@@ -45,9 +49,10 @@ class TvMetrics {
       );
     }
     if (shortSide >= 1200 && size.width >= 2200) {
-      return const TvMetrics._(
+      return TvMetrics._(
         scale: TvLayoutScale.spacious,
-        screenMargin: 56,
+        screenMargin: math.max(72.0, safeX),
+        verticalMargin: math.max(60.0, safeY),
         navWidth: 296,
         navCollapsedWidth: 88,
         gap: 24,
@@ -62,9 +67,10 @@ class TvMetrics {
         focusRingWidth: 3.0,
       );
     }
-    return const TvMetrics._(
+    return TvMetrics._(
       scale: TvLayoutScale.standard,
-      screenMargin: 44,
+      screenMargin: math.max(56.0, safeX),
+      verticalMargin: math.max(48.0, safeY),
       navWidth: 260,
       navCollapsedWidth: 80,
       gap: 20,
@@ -82,6 +88,7 @@ class TvMetrics {
 
   final TvLayoutScale scale;
   final double screenMargin;
+  final double verticalMargin;
   final double navWidth;
   final double navCollapsedWidth;
   final double gap;
@@ -94,6 +101,11 @@ class TvMetrics {
   final double headerHeight;
   final double chipHeight;
   final double focusRingWidth;
+
+  EdgeInsets get screenPadding => EdgeInsets.symmetric(
+    horizontal: screenMargin,
+    vertical: verticalMargin,
+  );
 
   bool get isCompact => scale == TvLayoutScale.compact;
 }

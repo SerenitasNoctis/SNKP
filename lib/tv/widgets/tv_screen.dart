@@ -38,7 +38,7 @@ class TvScaffold extends StatelessWidget {
     final titleText = title;
 
     final bodyContent = Padding(
-      padding: EdgeInsets.all(metrics.screenMargin),
+      padding: metrics.screenPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
