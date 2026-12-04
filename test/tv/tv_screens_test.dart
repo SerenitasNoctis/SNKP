@@ -12,6 +12,7 @@ import 'package:fl_clash/tv/screens/logs_screen.dart';
 import 'package:fl_clash/tv/screens/profiles_screen.dart';
 import 'package:fl_clash/tv/screens/servers_screen.dart';
 import 'package:fl_clash/tv/screens/settings_screen.dart';
+import 'package:fl_clash/tv/theme/tv_theme.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -145,6 +146,52 @@ void main() {
       }
     });
   }
+
+  testWidgets('TvThemeTokens keep >= WCAG AA contrast and disableAnimations skips focus motion', (
+    tester,
+  ) async {
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+      final scheme = seededColorScheme(
+        seedColor: const Color(0xFF3B82F6),
+        brightness: brightness,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.from(colorScheme: scheme),
+          home: Builder(
+            builder: (context) {
+              final tokens = TvThemeTokens.of(context);
+              final fgLum = tokens.colorScheme.onSurface.computeLuminance();
+              final cardLum = tokens.cardBackground.computeLuminance();
+              final ratio = (fgLum > cardLum ? (fgLum + 0.05) / (cardLum + 0.05) : (cardLum + 0.05) / (fgLum + 0.05));
+              expect(ratio, greaterThanOrEqualTo(4.5));
+              expect(tokens.cardHighlight, isNot(tokens.cardBackground));
+              expect(tokens.cardBorder.a, greaterThan(0));
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: Builder(
+                builder: (context) => Text(
+                  'motion:${context.motionDuration(const Duration(milliseconds: 140)).inMilliseconds}',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('motion:0'), findsOneWidget);
+  });
 
   testWidgets('ServersScreen focuses active node and navigates with D-pad', (
     tester,
