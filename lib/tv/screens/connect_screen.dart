@@ -347,7 +347,9 @@ class _TvHomeTopBar extends StatelessWidget {
         DecoratedBox(
           decoration: ShapeDecoration(
             color: tokens.cardBackground,
-            shape: AppShape.lg,
+            shape: AppShape.lg.copyWith(
+              side: BorderSide(color: tokens.cardBorder, width: 1),
+            ),
           ),
           child: Padding(
             padding: const EdgeInsets.all(10),
@@ -455,8 +457,13 @@ class _HeroPowerCard extends StatelessWidget {
             children: [
               DecoratedBox(
                 decoration: ShapeDecoration(
-                  shape: AppShape.circle,
-                  color: statusAccent.withValues(alpha: 0.14),
+                  shape: AppShape.circle.copyWith(
+                    side: BorderSide(
+                      color: statusAccent.withValues(alpha: 0.26),
+                      width: 1.5,
+                    ),
+                  ),
+                  color: statusAccent.withValues(alpha: 0.12),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -561,7 +568,9 @@ class _TrafficSummaryStrip extends ConsumerWidget {
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: tokens.blockBackground,
-        shape: AppShape.xl,
+        shape: AppShape.xl.copyWith(
+          side: BorderSide(color: tokens.cardBorder, width: 1),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
