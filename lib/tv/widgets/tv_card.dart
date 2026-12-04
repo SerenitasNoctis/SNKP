@@ -20,12 +20,26 @@ class TvCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = TvThemeTokens.of(context);
     final level = context.raisedSurfaceLevel;
-    final resolvedPadding = padding ?? EdgeInsets.all(TvMetrics.of(context).cardPadding);
+    final resolvedPadding =
+        padding ?? EdgeInsets.all(TvMetrics.of(context).cardPadding);
+    final baseColor = color ?? level.colorOf(tokens.colorScheme);
+    final gradient = color == null
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [tokens.cardHighlight, baseColor],
+          )
+        : null;
+
     return DecoratedBox(
       decoration: ShapeDecoration(
-        color: color ?? level.colorOf(context.colorScheme),
-        shape: shape,
+        color: gradient == null ? baseColor : null,
+        gradient: gradient,
+        shape: shape.copyWith(
+          side: BorderSide(color: tokens.cardBorder, width: 1),
+        ),
       ),
       child: SurfaceScope(
         level: level,
@@ -80,19 +94,26 @@ class TvStatusBadge extends StatelessWidget {
     required this.color,
     required this.foregroundColor,
     this.dot = false,
+    this.borderColor,
   });
 
   final String label;
   final Color color;
   final Color foregroundColor;
   final bool dot;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: color,
-        shape: AppShape.full,
+        shape: AppShape.full.copyWith(
+          side: BorderSide(
+            color: borderColor ?? foregroundColor.withValues(alpha: 0.24),
+            width: 1,
+          ),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),

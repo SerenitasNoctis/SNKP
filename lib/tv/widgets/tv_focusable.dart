@@ -161,7 +161,9 @@ class _TvFocusableState extends State<TvFocusable> {
             standsOff: widget.standsOff,
             color: widget.ringColor,
           )
-        : BorderSide.none;
+        : (widget.color != Colors.transparent
+              ? BorderSide(color: tokens.cardBorder, width: 1)
+              : BorderSide.none);
 
     final Widget body = SizedBox(
       width: widget.width,
@@ -181,7 +183,7 @@ class _TvFocusableState extends State<TvFocusable> {
       color: background,
       shape: widget.shape.copyWith(side: side),
     );
-    final duration = context.motionDuration(const Duration(milliseconds: 120));
+    final duration = context.motionDuration(const Duration(milliseconds: 140));
 
     return Semantics(
       button: widget.onPressed != null,
@@ -207,17 +209,22 @@ class _TvFocusableState extends State<TvFocusable> {
           onTap: _isInteractive ? widget.onPressed : null,
           onLongPress: _isInteractive ? widget.onLongPress : null,
           child: RepaintBoundary(
-            child: Transform.scale(
-              scale: _focused ? widget.focusScale : 1.0,
-              child: duration == Duration.zero
-                  ? DecoratedBox(decoration: decoration, child: body)
-                  : AnimatedContainer(
+            child: duration == Duration.zero
+                ? Transform.scale(
+                    scale: _focused ? widget.focusScale : 1.0,
+                    child: DecoratedBox(decoration: decoration, child: body),
+                  )
+                : AnimatedScale(
+                    scale: _focused ? widget.focusScale : 1.0,
+                    duration: duration,
+                    curve: Curves.easeOutCubic,
+                    child: AnimatedContainer(
                       duration: duration,
                       curve: Curves.easeOutCubic,
                       decoration: decoration,
                       child: body,
                     ),
-            ),
+                  ),
           ),
         ),
       ),
