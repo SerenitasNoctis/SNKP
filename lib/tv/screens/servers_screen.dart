@@ -4,6 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/tv/tv_metrics.dart';
+import 'package:fl_clash/tv/widgets/tv_button.dart';
 import 'package:fl_clash/tv/widgets/tv_focus_scope.dart';
 import 'package:fl_clash/tv/widgets/tv_focusable.dart';
 import 'package:fl_clash/tv/widgets/tv_list.dart';
@@ -67,6 +68,17 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     ref
         .read(proxiesActionProvider.notifier)
         .updateCurrentGroupName(group.name);
+  }
+
+  void _testDelays(Group? group) {
+    if (group == null) {
+      return;
+    }
+    unawaited(
+      ref
+          .read(proxiesActionProvider.notifier)
+          .delayTest(group.all, group.testUrl),
+    );
   }
 
   GlobalKey _chipKeyOf(String name) {
@@ -228,8 +240,21 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
               ),
             ],
           );
+    final isTesting = ref.watch(
+      delayTestingGroupsProvider.select(
+        (state) => state.contains(group?.name ?? ''),
+      ),
+    );
     return TvScaffold(
       title: appLocalizations.server,
+      actions: TvButton(
+        glyph: AppGlyphs.bolt,
+        circular: true,
+        size: 64,
+        loading: isTesting,
+        semanticLabel: appLocalizations.delayTest,
+        onPressed: () => _testDelays(group),
+      ),
       child: content,
     );
   }
