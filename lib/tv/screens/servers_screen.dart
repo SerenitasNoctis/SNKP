@@ -29,12 +29,18 @@ class ServersScreen extends ConsumerStatefulWidget {
 
 class _ServersScreenState extends ConsumerState<ServersScreen> {
   final FocusNode _targetFocus = FocusNode(debugLabel: 'tv_servers_target');
-  final ScrollController _listController = ScrollController();
+  late final ScrollController _listController;
   final Map<String, GlobalKey> _chipKeys = {};
 
   String? _groupName;
   String? _shownGroupName;
   var _revealed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _listController = sheetScrollController(context);
+  }
 
   @override
   void dispose() {
