@@ -11,6 +11,7 @@ import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'access_screen.dart';
 import 'language_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -75,8 +76,7 @@ class SettingsScreen extends ConsumerWidget {
           TvListRow(
             glyph: AppGlyphs.appsList,
             title: appLocalizations.accessControl,
-            onPressed: () =>
-                _push(context, const _AccessControlPlaceholderScreen()),
+            onPressed: () => _push(context, const AccessScreen()),
           ),
         ],
       ),
@@ -153,21 +153,3 @@ class _ModeCard extends ConsumerWidget {
   }
 }
 
-class _AccessControlPlaceholderScreen extends StatelessWidget {
-  const _AccessControlPlaceholderScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return TvScaffold(
-      title: context.appLocalizations.accessControl,
-      child: Center(
-        child: Text(
-          context.appLocalizations.noData,
-          style: AppTextStyle.title3.of(context).copyWith(
-            color: context.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
-    );
-  }
-}

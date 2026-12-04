@@ -63,7 +63,7 @@ class _TvHeader extends StatelessWidget {
             size: 64,
             semanticLabel: context.appLocalizations.back,
             onPressed: () {
-              Navigator.maybeOf(context)?.pop();
+              Navigator.maybeOf(context)?.maybePop();
             },
           ),
           const SizedBox(width: tvGap),
