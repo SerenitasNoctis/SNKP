@@ -60,22 +60,28 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
               ),
             ),
           )
-        : ListView.separated(
+        : SingleChildScrollView(
+            // A scroll view over an eager column lays out every row, so focus
+            // can reach the last one and the list scrolls as it moves down.
             padding: const EdgeInsets.only(bottom: tvGap),
-            itemCount: profiles.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final profile = profiles[index];
-              return TvListRow(
-                glyph: AppGlyphs.profiles,
-                title: profile.realLabel,
-                subtitle: _typeLabel(context, profile.type),
-                selected: profile.id == currentId,
-                showChevron: false,
-                focusNode: profile.id == targetId ? _targetFocus : null,
-                onPressed: () => _select(profile.id),
-              );
-            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var index = 0; index < profiles.length; index++) ...[
+                  if (index > 0) const SizedBox(height: 12),
+                  TvListRow(
+                    glyph: AppGlyphs.profiles,
+                    title: profiles[index].realLabel,
+                    subtitle: _typeLabel(context, profiles[index].type),
+                    selected: profiles[index].id == currentId,
+                    showChevron: false,
+                    focusNode:
+                        profiles[index].id == targetId ? _targetFocus : null,
+                    onPressed: () => _select(profiles[index].id),
+                  ),
+                ],
+              ],
+            ),
           );
     return TvScaffold(
       title: appLocalizations.profiles,

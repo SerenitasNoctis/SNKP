@@ -198,27 +198,31 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
                     ? emptyTip
                     : TvFocusScope(
                         focusNode: _targetFocus,
-                        child: ListView.builder(
+                        child: SingleChildScrollView(
                           controller: _listController,
-                          itemExtent: tvRowHeight + _rowGap,
+                          // A scroll view over an eager column lays out every
+                          // row, so focus can reach the last one and the list
+                          // scrolls as the selection moves down.
                           padding: const EdgeInsets.only(bottom: tvGap),
-                          itemCount: proxies.length,
-                          itemBuilder: (context, index) {
-                            final proxy = proxies[index];
-                            final currentGroup = group!;
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: _rowGap),
-                              child: _ServerRow(
-                                group: currentGroup,
-                                proxy: proxy,
-                                selected: proxy.name == selectedName,
-                                focusNode: proxy.name == targetName
-                                    ? _targetFocus
-                                    : null,
-                                onPressed: () => _select(currentGroup, proxy),
-                              ),
-                            );
-                          },
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final proxy in proxies)
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.only(bottom: _rowGap),
+                                  child: _ServerRow(
+                                    group: group!,
+                                    proxy: proxy,
+                                    selected: proxy.name == selectedName,
+                                    focusNode: proxy.name == targetName
+                                        ? _targetFocus
+                                        : null,
+                                    onPressed: () => _select(group, proxy),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
               ),

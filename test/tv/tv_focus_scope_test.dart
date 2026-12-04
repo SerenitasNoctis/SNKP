@@ -51,4 +51,29 @@ void main() {
     await tester.pump();
     expect(presses, 1);
   });
+
+  testWidgets('a long list lays out every row so focus can reach the last', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 240,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var index = 0; index < 30; index++)
+                    TvListRow(title: 'Row $index', onPressed: () {}),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(TvListRow), findsNWidgets(30));
+  });
 }
