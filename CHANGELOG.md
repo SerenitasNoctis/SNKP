@@ -1,5 +1,64 @@
 # Changelog
 
+## v1.1.0 (2026-12-04)
+
+**Features**
+
+- **tv** Redesign profiles, servers, settings, connections and logs screens (3b068dd)
+- **tv** Rework AccessScreen save flow, focus restoration and TV editor (68f65f6)
+- **tv** Redesign ConnectScreen with hero VPN toggle, traffic stats and quick controls (92dc83d)
+- **tv** Redesign TV design system, focus navigation and core widgets (e9ee2a9)
+- **tv** Edit/delete profiles, auto-start, and an aurora backdrop (b8c5369)
+- **tray** Emit a resume event when the system wakes (51f681b)
+- **core** Bound the connection feed and recover the network after wake (da41da0)
+- **tv** Add access control with a save prompt on leave (4030af3)
+- **tv** Add a dedicated android tv interface with focus navigation (ab8a7df)
+- **desktop** Move the unix socket to the runtime dir and track core ownership (e9f7532)
+- **ui** Document the system proxy wininet coverage (d863e16)
+- **proxy** Save and restore the windows system proxy (4861f91)
+
+**Bug Fixes**
+
+- **tv** Fix AccessScreen selection marks, profile rules display and ranking (1d75781)
+- **tv** Isolate traffic/runtime rebuilds and enforce predictable ConnectScreen focus traversal (ee5bc7e)
+- **tv** Add overscan safe margins and prevent row value clipping (d490ae4)
+- **tv** Rework the interface for performance, fit and feedback (add3f9d)
+- **tv** Add a delay test action to the server list (832cc0d)
+- **tv** Make the home screen scroll and add a profile action (c8acd75)
+- **icons** Brighten the launcher, tray-less app and banner icons (d46d502)
+- **tv** Build every list row eagerly so focus can scroll down (bb24d17)
+- **profiles** Allow an empty file stub during custom import (caa9bd9)
+- **icons** Make the tray icons fuller to match the android launcher (2b098fb)
+- **tv** Scope the server list to the active group and target its focus (e4d5b40)
+- **icons** Unify the android tv launcher with the phone master icon (aedf10e)
+- **profiles** Auto-update profiles that have no recorded update date (bec4315)
+- **core** Bound event delivery, stream profile preview, and fix restore order (922bf39)
+- **android** Serialize the native start and harden the service lifecycle (c1e37df)
+- **backup,desktop** Make backups consistent and harden the core launcher (a094748)
+- **core** Harden event dispatch and the update network path (33d347b)
+- **profiles** Reject empty profiles, serialize updates, read the age interval (54d9bd9)
+- **proxy** Mark the proxy applied only on a real success (f968d8e)
+- **update** Point the update check at the public fork (ad7a6f7)
+- **android** Stop exporting the quick action activity (56e9dee)
+- **android** Guard method-channel sends against engine detach (33948b2)
+- **profiles** Skip reading oversized profile for update interval (ebda062)
+- **core** Remove temp file when config validation fails (a54a46d)
+- **profiles** Block custom proxy save on group load error (7186c8d)
+- **proxies** Keep the group list while providers load (d33e856)
+- **network** Add connect/receive timeouts and redact request urls (d3dd342)
+- **security** Redact subscription credentials from logs (cd3964b)
+
+**Performance**
+
+- **tv** Optimize aurora rendering, focus animations and dialog shadows for low-end TV (992a04d)
+- **connections** Use a ring buffer and incremental ranking (75491fe)
+- **views** Read profile export bytes off the ui isolate (9da48bf)
+
+**Reverts**
+
+- **core** Keep collecting connection history in the background (018fe5a)
+- **android** Keep the quick action activity exported for automation (f7028b5)
+
 ## v1.0.69 (2026-11-21)
 
 **Features**

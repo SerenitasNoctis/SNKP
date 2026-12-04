@@ -2,14 +2,39 @@
   "schemaVersion": 2,
   "versions": [
     {
-      "version": "1.0.70",
-      "tag": "v1.0.70",
+      "version": "1.1.0",
+      "tag": "v1.1.0",
       "date": "2026-12-04",
-      "prerelease": true,
+      "prerelease": false,
       "groups": [
         {
           "type": "feat",
           "entries": [
+            {
+              "id": "3b068dd",
+              "scope": "tv",
+              "text": "Redesign profiles, servers, settings, connections and logs screens"
+            },
+            {
+              "id": "68f65f6",
+              "scope": "tv",
+              "text": "Rework AccessScreen save flow, focus restoration and TV editor"
+            },
+            {
+              "id": "92dc83d",
+              "scope": "tv",
+              "text": "Redesign ConnectScreen with hero VPN toggle, traffic stats and quick controls"
+            },
+            {
+              "id": "e9ee2a9",
+              "scope": "tv",
+              "text": "Redesign TV design system, focus navigation and core widgets"
+            },
+            {
+              "id": "b8c5369",
+              "scope": "tv",
+              "text": "Edit/delete profiles, auto-start, and an aurora backdrop"
+            },
             {
               "id": "51f681b",
               "scope": "tray",
@@ -50,6 +75,46 @@
         {
           "type": "fix",
           "entries": [
+            {
+              "id": "1d75781",
+              "scope": "tv",
+              "text": "Fix AccessScreen selection marks, profile rules display and ranking"
+            },
+            {
+              "id": "ee5bc7e",
+              "scope": "tv",
+              "text": "Isolate traffic/runtime rebuilds and enforce predictable ConnectScreen focus traversal"
+            },
+            {
+              "id": "d490ae4",
+              "scope": "tv",
+              "text": "Add overscan safe margins and prevent row value clipping"
+            },
+            {
+              "id": "add3f9d",
+              "scope": "tv",
+              "text": "Rework the interface for performance, fit and feedback"
+            },
+            {
+              "id": "832cc0d",
+              "scope": "tv",
+              "text": "Add a delay test action to the server list"
+            },
+            {
+              "id": "c8acd75",
+              "scope": "tv",
+              "text": "Make the home screen scroll and add a profile action"
+            },
+            {
+              "id": "d46d502",
+              "scope": "icons",
+              "text": "Brighten the launcher, tray-less app and banner icons"
+            },
+            {
+              "id": "bb24d17",
+              "scope": "tv",
+              "text": "Build every list row eagerly so focus can scroll down"
+            },
             {
               "id": "caa9bd9",
               "scope": "profiles",
@@ -155,6 +220,11 @@
         {
           "type": "perf",
           "entries": [
+            {
+              "id": "992a04d",
+              "scope": "tv",
+              "text": "Optimize aurora rendering, focus animations and dialog shadows for low-end TV"
+            },
             {
               "id": "75491fe",
               "scope": "connections",
