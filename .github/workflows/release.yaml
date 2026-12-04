@@ -355,7 +355,7 @@ jobs:
           } > release-body.md
 
       - name: Commit changelog and tag
-        if: inputs.prerelease != 'true'
+        if: inputs.prerelease != true
         shell: bash
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
