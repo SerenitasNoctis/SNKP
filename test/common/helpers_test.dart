@@ -119,6 +119,7 @@ void main() {
 
     test('minor version difference', () {
       expect(compareVersions('1.2.0', '1.1.0'), greaterThan(0));
+      expect(compareVersions('1.1.0', '1.0.78'), greaterThan(0));
     });
 
     test('patch version difference', () {

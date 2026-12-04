@@ -29,6 +29,14 @@
                 <a href="https://github.com/SerenitasNoctis/SNKP/releases/download/vVERSION/SNKP-VERSION-windows-amd64-setup.exe"><img src="https://img.shields.io/badge/Setup-x64-2d7d9a.svg?logo=windows"></a>
             </td>
         </tr>
+        <tr>
+            <td>Linux</td>
+            <td>
+                <a href="https://github.com/SerenitasNoctis/SNKP/releases/download/vVERSION/SNKP-VERSION-linux-amd64.AppImage"><img src="https://img.shields.io/badge/AppImage-x64-e8a33d.svg?logo=linux"></a><br>
+                <a href="https://github.com/SerenitasNoctis/SNKP/releases/download/vVERSION/SNKP-VERSION-linux-amd64.deb"><img src="https://img.shields.io/badge/DEB-x64-a80030.svg?logo=debian"></a><br>
+                <a href="https://github.com/SerenitasNoctis/SNKP/releases/download/vVERSION/SNKP-VERSION-linux-amd64.rpm"><img src="https://img.shields.io/badge/RPM-x64-294172.svg?logo=redhat"></a>
+            </td>
+        </tr>
     </tbody>
 </table>
 

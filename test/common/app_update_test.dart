@@ -35,6 +35,18 @@ void main() {
       ));
     });
 
+    test('takes the Linux AppImage and not the deb', () {
+      final asset = releaseAsset(
+        _release([
+          {'name': 'SNKP-1.1.0-linux-amd64.deb'},
+          {'name': 'SNKP-1.1.0-linux-amd64.AppImage'},
+        ]),
+        suffix: '-linux-amd64.AppImage',
+      );
+
+      expect(asset?.name, 'SNKP-1.1.0-linux-amd64.AppImage');
+    });
+
     test('answers nothing when the release built another platform', () {
       final asset = releaseAsset(
         _release([
