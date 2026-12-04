@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
@@ -52,12 +53,19 @@ void main() {
     ),
   ];
 
-  List<Override> accessOverrides(List<Package> packages) => [
+  List<Override> accessOverrides(
+    List<Package> packages, {
+    AccessControlProps accessControl = const AccessControlProps(enable: true),
+    ProcessRules processRules = const ProcessRules.empty(),
+    bool ignoreProfileProcessRules = false,
+  }) => [
     systemActionProvider.overrideWith(() => _TestSystemAction(packages)),
     packagesProvider.overrideWithBuild((_, _) => packages),
+    profileProcessRulesProvider.overrideWithBuild((_, _) => processRules),
     vpnSettingProvider.overrideWithBuild(
-      (_, _) => const VpnProps(
-        accessControlProps: AccessControlProps(enable: true),
+      (_, _) => VpnProps(
+        accessControlProps: accessControl,
+        ignoreProfileProcessRules: ignoreProfileProcessRules,
       ),
     ),
   ];
@@ -232,5 +240,213 @@ void main() {
       AccessControlMode.acceptSelected,
     );
     expect(find.text('Open'), findsOneWidget);
+  });
+
+  testWidgets('Whitelist shows only device checkbox without status badge or profile mark', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final container = ProviderContainer(
+      overrides: accessOverrides(
+        samplePackages(),
+        accessControl: const AccessControlProps(
+          enable: true,
+          mode: AccessControlMode.acceptSelected,
+          acceptList: ['com.example.alpha'],
+        ),
+        processRules: ProcessRules.names({'com.example.alpha': 'DIRECT'}),
+      ),
+    );
+    addTearDown(container.dispose);
+    container.listen(vpnSettingProvider, (_, _) {});
+    globalState.container = container;
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: TestApp(
+          includeNavigatorKey: false,
+          theme: ThemeData.dark().withAppShapes.withAppSurfaces.withAppTypography,
+          child: const AccessScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final alphaRow = find.ancestor(
+      of: find.text('Alpha App'),
+      matching: find.byType(TvListRow),
+    );
+    expect(
+      find.descendant(of: alphaRow, matching: find.byType(CommonCheckBox)),
+      findsOneWidget,
+    );
+    expect(find.text('Enabled'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('tv_access_profile_mark_com.example.alpha')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('Blacklist shows non-interactive provider rule mark unless ignoreProfileProcessRules is enabled', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final container = ProviderContainer(
+      overrides: accessOverrides(
+        samplePackages(),
+        accessControl: const AccessControlProps(
+          enable: true,
+          mode: AccessControlMode.rejectSelected,
+        ),
+        processRules: ProcessRules.names({
+          'com.example.alpha': 'DIRECT',
+          'com.example.beta': 'Proxy',
+        }),
+      ),
+    );
+    addTearDown(container.dispose);
+    container.listen(vpnSettingProvider, (_, _) {});
+    globalState.container = container;
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: TestApp(
+          includeNavigatorKey: false,
+          theme: ThemeData.dark().withAppShapes.withAppSurfaces.withAppTypography,
+          child: const AccessScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final alphaProfileMark = find.byKey(
+      const ValueKey('tv_access_profile_mark_com.example.alpha'),
+    );
+    final betaProfileMark = find.byKey(
+      const ValueKey('tv_access_profile_mark_com.example.beta'),
+    );
+    expect(alphaProfileMark, findsOneWidget);
+    expect(betaProfileMark, findsOneWidget);
+    expect(find.text('DIRECT'), findsOneWidget);
+    expect(find.text('Proxy'), findsOneWidget);
+
+    // Provider mark is non-focusable and uses ExcludeFocus + IgnorePointer so it never steals focus or intercepts row taps
+    expect(
+      find.ancestor(
+        of: alphaProfileMark,
+        matching: find.byType(ExcludeFocus),
+      ),
+      findsWidgets,
+    );
+    expect(
+      find.ancestor(
+        of: alphaProfileMark,
+        matching: find.byType(IgnorePointer),
+      ),
+      findsWidgets,
+    );
+
+    // Tapping over the badge passes through to the row (toggles device mark) without focusing the badge
+    await tester.tap(alphaProfileMark, warnIfMissed: false);
+    await tester.pump();
+    expect(
+      container.read(accessControlStateProvider).rejectList,
+      contains('com.example.alpha'),
+    );
+
+    // Enabling ignoreProfileProcessRules hides provider marks
+    container.read(vpnSettingProvider.notifier).update(
+          (state) => state.copyWith(ignoreProfileProcessRules: true),
+        );
+    await tester.pump();
+    expect(alphaProfileMark, findsNothing);
+    expect(betaProfileMark, findsNothing);
+  });
+
+  testWidgets('Packages rank manual selection first, then profile rules, then others, keeping stable order on tap', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    const packages = [
+      Package(
+        packageName: 'com.example.gamma',
+        label: 'Gamma App',
+        system: false,
+        internet: true,
+        lastUpdateTime: 100,
+      ),
+      Package(
+        packageName: 'com.example.beta',
+        label: 'Beta App',
+        system: false,
+        internet: true,
+        lastUpdateTime: 200,
+      ),
+      Package(
+        packageName: 'com.example.alpha',
+        label: 'Alpha App',
+        system: false,
+        internet: true,
+        lastUpdateTime: 300,
+      ),
+    ];
+
+    final container = ProviderContainer(
+      overrides: accessOverrides(
+        packages,
+        accessControl: const AccessControlProps(
+          enable: true,
+          mode: AccessControlMode.rejectSelected,
+          rejectList: ['com.example.alpha'],
+        ),
+        processRules: ProcessRules.names({'com.example.beta': 'DIRECT'}),
+      ),
+    );
+    addTearDown(container.dispose);
+    container.listen(vpnSettingProvider, (_, _) {});
+    globalState.container = container;
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: TestApp(
+          includeNavigatorKey: false,
+          theme: ThemeData.dark().withAppShapes.withAppSurfaces.withAppTypography,
+          child: const AccessScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    double topOf(String label) =>
+        tester.getTopLeft(find.text(label)).dy;
+
+    // Initial order: Alpha (manual) < Beta (profile rule) < Gamma (other)
+    expect(topOf('Alpha App'), lessThan(topOf('Beta App')));
+    expect(topOf('Beta App'), lessThan(topOf('Gamma App')));
+
+    // Tapping Gamma App adds manual mark but keeps order stable while screen is open
+    await tester.tap(find.text('Gamma App'));
+    await tester.pump();
+    expect(
+      container.read(accessControlStateProvider).rejectList,
+      contains('com.example.gamma'),
+    );
+    expect(topOf('Alpha App'), lessThan(topOf('Beta App')));
+    expect(topOf('Beta App'), lessThan(topOf('Gamma App')));
   });
 }
