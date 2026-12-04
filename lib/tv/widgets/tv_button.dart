@@ -1,3 +1,4 @@
+import 'package:fl_clash/tv/theme/tv_theme.dart';
 import 'package:fl_clash/tv/tv_metrics.dart';
 import 'package:fl_clash/tv/widgets/tv_focusable.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -13,13 +14,17 @@ class TvButton extends StatelessWidget {
     this.filled = false,
     this.circular = false,
     this.loading = false,
-    this.size = tvButtonSize,
-    this.height = tvRowHeight,
+    this.enabled = true,
+    this.size,
+    this.height,
     this.width,
     this.focusNode,
+    this.autofocus = false,
     this.semanticLabel,
     this.color,
     this.foregroundColor,
+    this.ringColor,
+    this.scrollIntoView = true,
   });
 
   final Glyph glyph;
@@ -28,81 +33,112 @@ class TvButton extends StatelessWidget {
   final bool filled;
   final bool circular;
   final bool loading;
-  final double size;
-  final double height;
+  final bool enabled;
+  final double? size;
+  final double? height;
   final double? width;
   final FocusNode? focusNode;
+  final bool autofocus;
   final String? semanticLabel;
-
-  /// Overrides the fill while keeping the rest of the button's styling.
   final Color? color;
-
-  /// Overrides both the label and the glyph colour.
   final Color? foregroundColor;
+  final Color? ringColor;
+  final bool scrollIntoView;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
+    final tokens = TvThemeTokens.of(context);
+    final metrics = TvMetrics.of(context);
+    final colorScheme = tokens.colorScheme;
+    final interactive = enabled && onPressed != null && !loading;
+    final resolvedSize = size ?? (circular ? metrics.headerHeight : metrics.vpnButtonSize);
+    final resolvedHeight = height ?? metrics.compactRowHeight;
+
     final background = color ?? (filled ? colorScheme.primary : null);
-    final foreground =
-        foregroundColor ??
-        (filled
-            ? colorScheme.onPrimary
-            : (circular ? colorScheme.primary : colorScheme.onSurface));
-    final glyphColor =
-        foregroundColor ?? (filled ? colorScheme.onPrimary : colorScheme.primary);
-    final glyphSize = circular ? (size >= 120 ? 72.0 : size * 0.5) : 28.0;
+    final foreground = !interactive && !loading
+        ? tokens.disabledForeground
+        : (foregroundColor ??
+              (filled
+                  ? colorScheme.onPrimary
+                  : (circular ? colorScheme.primary : colorScheme.onSurface)));
+    final glyphColor = !interactive && !loading
+        ? tokens.disabledForeground
+        : (foregroundColor ??
+              (filled ? colorScheme.onPrimary : colorScheme.primary));
+    final glyphSize = circular
+        ? (resolvedSize >= 120 ? resolvedSize * 0.34 : resolvedSize * 0.44)
+        : (metrics.isCompact ? 22.0 : 26.0);
+
     final Widget icon = loading
         ? CommonCircleLoading(size: glyphSize, color: glyphColor)
         : GlyphIcon(glyph, size: glyphSize, fill: 1, color: glyphColor);
-    final label = this.label;
+    final labelText = label;
+
     final Widget content = circular
         ? Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               icon,
-              if (label != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.title2
-                      .of(context, emphasized: true)
-                      .copyWith(color: foreground),
+              if (labelText != null) ...[
+                SizedBox(height: resolvedSize >= 120 ? 10 : 4),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    labelText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: (resolvedSize >= 120
+                            ? TvTypography.cardTitle(
+                                context,
+                                compact: metrics.isCompact,
+                              )
+                            : TvTypography.badge(context))
+                        .copyWith(color: foreground),
+                  ),
                 ),
               ],
             ],
           )
         : Row(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               icon,
-              if (label != null) ...[
-                const SizedBox(width: 16),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle.title3
-                      .of(context)
-                      .copyWith(color: foreground),
+              if (labelText != null) ...[
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    labelText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TvTypography.rowTitle(
+                      context,
+                      compact: metrics.isCompact,
+                    ).copyWith(color: foreground),
+                  ),
                 ),
               ],
             ],
           );
+
     return TvFocusable(
       focusNode: focusNode,
-      onPressed: onPressed,
+      autofocus: autofocus,
+      enabled: interactive || loading,
+      onPressed: loading ? () {} : onPressed,
       shape: circular ? AppShape.circle : AppShape.full,
       color: background,
-      width: circular ? size : width,
-      height: circular ? size : height,
+      ringColor: ringColor,
+      width: circular ? resolvedSize : width,
+      height: circular ? resolvedSize : resolvedHeight,
       padding: circular
           ? EdgeInsets.zero
-          : const EdgeInsets.symmetric(horizontal: 32),
-      semanticLabel: semanticLabel ?? label,
+          : EdgeInsets.symmetric(horizontal: metrics.isCompact ? 20 : 26),
+      focusScale: circular && resolvedSize >= 120 ? 1.04 : 1.03,
+      scrollIntoView: scrollIntoView,
+      semanticLabel: semanticLabel ?? labelText,
       child: Center(child: content),
     );
   }

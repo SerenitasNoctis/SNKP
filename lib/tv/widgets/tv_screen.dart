@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/tv/theme/tv_theme.dart';
 import 'package:fl_clash/tv/tv_metrics.dart';
 import 'package:fl_clash/tv/widgets/tv_aurora.dart';
 import 'package:fl_clash/tv/widgets/tv_button.dart';
@@ -11,26 +12,62 @@ class TvScaffold extends StatelessWidget {
     super.key,
     required this.child,
     this.title,
+    this.subtitle,
     this.canPop = true,
+    this.onBack,
     this.actions,
+    this.sidebar,
+    this.bottomBar,
+    this.backFocusNode,
   });
 
   final Widget child;
   final String? title;
+  final String? subtitle;
   final bool canPop;
+  final VoidCallback? onBack;
   final Widget? actions;
+  final Widget? sidebar;
+  final Widget? bottomBar;
+  final FocusNode? backFocusNode;
 
   @override
   Widget build(BuildContext context) {
-    final title = this.title;
+    final tokens = TvThemeTokens.of(context);
+    final metrics = TvMetrics.of(context);
+    final titleText = title;
+
+    final bodyContent = Padding(
+      padding: EdgeInsets.all(metrics.screenMargin),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (titleText != null) ...[
+            _TvHeader(
+              title: titleText,
+              subtitle: subtitle,
+              canPop: canPop,
+              onBack: onBack,
+              backFocusNode: backFocusNode,
+              actions: actions,
+            ),
+            SizedBox(height: metrics.gap),
+          ],
+          Expanded(child: child),
+          if (bottomBar != null) ...[
+            SizedBox(height: metrics.gap * 0.75),
+            bottomBar!,
+          ],
+        ],
+      ),
+    );
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0E1129),
+      backgroundColor: tokens.pageBackground,
       body: SafeArea(
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // One cached layer for the blurred aurora and its scrim: focus
-            // changes and state updates in the content above never repaint it.
             const RepaintBoundary(
               child: Stack(
                 fit: StackFit.expand,
@@ -43,23 +80,15 @@ class TvScaffold extends StatelessWidget {
             PageFocusScope(
               child: FocusTraversalGroup(
                 policy: PageTraversalPolicy(),
-                child: Padding(
-                  padding: const EdgeInsets.all(tvScreenMargin),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (title != null) ...[
-                        _TvHeader(
-                          title: title,
-                          canPop: canPop,
-                          actions: actions,
-                        ),
-                        const SizedBox(height: tvGap),
-                      ],
-                      Expanded(child: child),
-                    ],
-                  ),
-                ),
+                child: sidebar == null
+                    ? bodyContent
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          sidebar!,
+                          Expanded(child: bodyContent),
+                        ],
+                      ),
               ),
             ),
           ],
@@ -69,23 +98,24 @@ class TvScaffold extends StatelessWidget {
   }
 }
 
-/// Dims the aurora under the content so rows and text stay readable over its
-/// brightest curtains, while leaving the colour visible at the edges.
 class _TvScrim extends StatelessWidget {
   const _TvScrim();
 
   @override
   Widget build(BuildContext context) {
-    return const IgnorePointer(
+    final tokens = TvThemeTokens.of(context);
+    final alphaTop = tokens.isDark ? 0.48 : 0.62;
+    final alphaBottom = tokens.isDark ? 0.64 : 0.78;
+    return IgnorePointer(
       child: DecoratedBox(
-        key: ValueKey('tv_scrim'),
+        key: const ValueKey('tv_scrim'),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0x99080B1E),
-              Color(0xB30E1129),
+              tokens.pageBackground.withValues(alpha: alphaTop),
+              tokens.pageBackground.withValues(alpha: alphaBottom),
             ],
           ),
         ),
@@ -97,40 +127,68 @@ class _TvScrim extends StatelessWidget {
 class _TvHeader extends StatelessWidget {
   const _TvHeader({
     required this.title,
+    this.subtitle,
     required this.canPop,
+    this.onBack,
+    this.backFocusNode,
     this.actions,
   });
 
   final String title;
+  final String? subtitle;
   final bool canPop;
+  final VoidCallback? onBack;
+  final FocusNode? backFocusNode;
   final Widget? actions;
 
   @override
   Widget build(BuildContext context) {
+    final metrics = TvMetrics.of(context);
+    final tokens = TvThemeTokens.of(context);
+    final subtitleText = subtitle;
     return Row(
       children: [
         if (canPop) ...[
           TvButton(
+            focusNode: backFocusNode,
             glyph: AppGlyphs.arrowBack,
             circular: true,
-            size: 64,
+            size: metrics.headerHeight,
             semanticLabel: context.appLocalizations.back,
-            onPressed: () {
-              Navigator.maybeOf(context)?.maybePop();
-            },
+            onPressed: onBack ?? () => Navigator.maybeOf(context)?.maybePop(),
           ),
-          const SizedBox(width: tvGap),
+          SizedBox(width: metrics.gap),
         ],
         Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.largeTitle.of(context, emphasized: true),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TvTypography.pageTitle(
+                  context,
+                  compact: metrics.isCompact,
+                ),
+              ),
+              if (subtitleText != null && subtitleText.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitleText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TvTypography.caption(context).copyWith(
+                    color: tokens.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
         if (actions != null) ...[
-          const SizedBox(width: tvGap),
+          SizedBox(width: metrics.gap),
           actions!,
         ],
       ],
