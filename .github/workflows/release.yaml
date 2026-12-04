@@ -6,6 +6,10 @@ on:
       version:
         description: 'Release version (1.0.N); empty publishes the next one'
         required: false
+      prerelease:
+        description: 'Publish as a pre-release (no changelog commit, no tag)'
+        type: boolean
+        default: false
       platforms:
         description: 'Targets to build'
         type: choice
@@ -76,6 +80,7 @@ jobs:
         shell: bash
         env:
           REQUESTED: ${{ inputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
           set -euo pipefail
           if [[ -n "${REQUESTED}" ]]; then
@@ -105,10 +110,14 @@ jobs:
           fi
           # Android caps versionCode at 2100000000, which YYYYMMDDNN stays under.
           build="$(date -u +%Y%m%d)$(printf '%02d' "$((${version##*.} % 100))")"
+          tag="v${version}"
+          if [[ "${PRERELEASE}" == "true" ]]; then
+            tag="v${version}-pre.1"
+          fi
           {
             echo "version=${version}"
             echo "build=${build}"
-            echo "tag=v${version}"
+            echo "tag=${tag}"
           } >>"$GITHUB_OUTPUT"
 
       - name: Setup Flutter
@@ -124,15 +133,21 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
           set -euo pipefail
           # dart run of a root script executes the build hook, and the core and
           # the Helper are built by the release matrix, not here.
           sed -i 's/build_assets: true/build_assets: false/g' pubspec.yaml
           flutter pub get
-          dart run tool/changelog.dart release --version "$VERSION"
-          dart run tool/changelog.dart verify
-          dart run tool/changelog.dart render release --tag "v$VERSION" --out release-notes.md
+          if [[ "${PRERELEASE}" == "true" ]]; then
+            dart run tool/changelog.dart build --unreleased
+            dart run tool/changelog.dart render release --out release-notes.md
+          else
+            dart run tool/changelog.dart release --version "$VERSION"
+            dart run tool/changelog.dart verify
+            dart run tool/changelog.dart render release --tag "v$VERSION" --out release-notes.md
+          fi
           git checkout -- pubspec.yaml
           git diff --exit-code -- pubspec.yaml
 
@@ -335,6 +350,7 @@ jobs:
           } > release-body.md
 
       - name: Commit changelog and tag
+        if: inputs.prerelease != 'true'
         shell: bash
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -368,6 +384,7 @@ jobs:
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: Release ${{ needs.prepare.outputs.tag }}
+          prerelease: ${{ inputs.prerelease }}
           body_path: release-body.md
           files: dist/*
           fail_on_unmatched_files: true
