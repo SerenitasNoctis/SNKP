@@ -6,6 +6,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/tv/tv_metrics.dart';
 import 'package:fl_clash/tv/widgets/tv_button.dart';
+import 'package:fl_clash/tv/widgets/tv_card.dart';
 import 'package:fl_clash/tv/widgets/tv_focus_scope.dart';
 import 'package:fl_clash/tv/widgets/tv_list.dart';
 import 'package:fl_clash/tv/widgets/tv_screen.dart';
@@ -77,6 +78,10 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     );
   }
 
+  void _toggle() {
+    ref.read(commonActionProvider.notifier).toggleRunning();
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
@@ -109,26 +114,32 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
       _TvVpnStatus.disconnected => appLocalizations.disconnected,
       _TvVpnStatus.error => appLocalizations.error,
     };
+    final statusColor = switch (status) {
+      _TvVpnStatus.connected => colorScheme.success,
+      _TvVpnStatus.connecting => colorScheme.primary,
+      _TvVpnStatus.disconnected => colorScheme.onSurface,
+      _TvVpnStatus.error => colorScheme.error,
+    };
     final Widget statusIcon = switch (status) {
       _TvVpnStatus.connecting => CommonCircleLoading(
-        size: 96,
+        size: 88,
         color: colorScheme.primary,
       ),
       _TvVpnStatus.connected => GlyphIcon(
         AppGlyphs.verified,
-        size: 96,
+        size: 88,
         fill: 1,
         color: colorScheme.success,
       ),
       _TvVpnStatus.disconnected => GlyphIcon(
         AppGlyphs.vpn,
-        size: 96,
+        size: 88,
         fill: 1,
         color: colorScheme.onSurfaceVariant,
       ),
       _TvVpnStatus.error => GlyphIcon(
         AppGlyphs.error,
-        size: 96,
+        size: 88,
         fill: 1,
         color: colorScheme.error,
       ),
@@ -138,9 +149,17 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
       _TvVpnStatus.connecting => appLocalizations.connecting,
       _TvVpnStatus.connected || _TvVpnStatus.error => appLocalizations.turnOff,
     };
-    final labelStyle = AppTextStyle.subheadline
-        .of(context)
-        .copyWith(color: colorScheme.onSurfaceVariant);
+    final (buttonColor, buttonForeground) = switch (status) {
+      _TvVpnStatus.connected => (
+        colorScheme.successContainer,
+        colorScheme.onSuccessContainer,
+      ),
+      _TvVpnStatus.error => (
+        colorScheme.errorContainer,
+        colorScheme.onErrorContainer,
+      ),
+      _ => (colorScheme.success, colorScheme.onPrimary),
+    };
     return CommonPopScope(
       onPop: (_) async {
         await system.back();
@@ -157,71 +176,67 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                   child: Column(
                     children: [
                       const Spacer(),
-                      Column(
-                        children: [
-                          statusIcon,
-                          const SizedBox(height: 16),
-                          Text(
-                            statusLabel,
-                            style: AppTextStyle.display
-                                .of(context, emphasized: true)
-                                .copyWith(
-                                  color: status == _TvVpnStatus.error
-                                      ? colorScheme.error
-                                      : colorScheme.onSurface,
-                                ),
-                          ),
-                        ],
+                      statusIcon,
+                      const SizedBox(height: 12),
+                      Text(
+                        statusLabel,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyle.display
+                            .of(context, emphasized: true)
+                            .copyWith(color: statusColor),
                       ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 28),
                       Center(
                         child: TvButton(
-                          glyph: AppGlyphs.bolt,
+                          glyph: status == _TvVpnStatus.connected
+                              ? AppGlyphs.vpn
+                              : AppGlyphs.bolt,
                           label: buttonLabel,
                           circular: true,
-                          filled: status == _TvVpnStatus.disconnected,
+                          filled: true,
+                          size: 240,
+                          color: buttonColor,
+                          foregroundColor: buttonForeground,
                           loading: status == _TvVpnStatus.connecting,
                           focusNode: _connectFocus,
                           onPressed: () {
                             if (status == _TvVpnStatus.connecting) {
                               return;
                             }
-                            ref
-                                .read(commonActionProvider.notifier)
-                                .toggleRunning();
+                            _toggle();
                           },
                         ),
                       ),
                       const SizedBox(height: tvSectionGap),
                       Center(
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 720),
-                          child: Column(
+                          constraints: const BoxConstraints(
+                            maxWidth: tvReadingWidth,
+                          ),
+                          child: TvRowGroup(
                             children: [
                               TvListRow(
                                 glyph: AppGlyphs.profiles,
                                 title: appLocalizations.profile,
-                                titleStyle: labelStyle,
                                 value: profile?.realLabel ?? '—',
+                                color: Colors.transparent,
                                 onPressed: () => _push(const ProfilesScreen()),
                               ),
-                              const SizedBox(height: 12),
                               TvListRow(
                                 glyph: AppGlyphs.proxies,
                                 title: appLocalizations.server,
-                                titleStyle: labelStyle,
                                 value: selectedName.isEmpty
                                     ? '—'
                                     : selectedName,
                                 preferred: group?.isPinned ?? false,
+                                color: Colors.transparent,
                                 onPressed: () => _push(const ServersScreen()),
                               ),
-                              const SizedBox(height: 12),
                               TvListRow(
                                 glyph: AppGlyphs.rules,
                                 title: appLocalizations.mode,
-                                titleStyle: labelStyle,
                                 value: mode.label,
+                                color: Colors.transparent,
                                 onPressed: () => _push(const SettingsScreen()),
                               ),
                             ],
@@ -247,40 +262,6 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                           ],
                         ),
                       ),
-                      if (status == _TvVpnStatus.error) ...[
-                        const SizedBox(height: tvGap),
-                        Center(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 16,
-                            ),
-                            decoration: ShapeDecoration(
-                              color: colorScheme.errorContainer,
-                              shape: AppShape.md,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                GlyphIcon(
-                                  AppGlyphs.error,
-                                  size: 20,
-                                  color: colorScheme.onErrorContainer,
-                                ),
-                                const SizedBox(width: 12),
-                                Text(
-                                  appLocalizations.error,
-                                  style: AppTextStyle.subheadline
-                                      .of(context)
-                                      .copyWith(
-                                        color: colorScheme.onErrorContainer,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),

@@ -29,7 +29,17 @@ class TvScaffold extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const TvAuroraBackground(),
+            // One cached layer for the blurred aurora and its scrim: focus
+            // changes and state updates in the content above never repaint it.
+            const RepaintBoundary(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  TvAuroraBackground(),
+                  _TvScrim(),
+                ],
+              ),
+            ),
             PageFocusScope(
               child: FocusTraversalGroup(
                 policy: PageTraversalPolicy(),
@@ -53,6 +63,31 @@ class TvScaffold extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Dims the aurora under the content so rows and text stay readable over its
+/// brightest curtains, while leaving the colour visible at the edges.
+class _TvScrim extends StatelessWidget {
+  const _TvScrim();
+
+  @override
+  Widget build(BuildContext context) {
+    return const IgnorePointer(
+      child: DecoratedBox(
+        key: ValueKey('tv_scrim'),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0x99080B1E),
+              Color(0xB30E1129),
+            ],
+          ),
         ),
       ),
     );
@@ -91,7 +126,7 @@ class _TvHeader extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.pageTitle.of(context, emphasized: true),
+            style: AppTextStyle.largeTitle.of(context, emphasized: true),
           ),
         ),
         if (actions != null) ...[

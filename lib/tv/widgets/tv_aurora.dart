@@ -2,14 +2,19 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// A calm aurora: dark sky, soft curtains of light, and a few stars. Drawn
-/// once, so it costs nothing per frame and never fights the content above it.
+/// A calm aurora: dark sky, soft curtains of light, and a few stars. A
+/// [RepaintBoundary] in the scaffold caches it, so it costs nothing while the
+/// content above it repaints.
 class TvAuroraBackground extends StatelessWidget {
   const TvAuroraBackground({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const CustomPaint(painter: _AuroraPainter());
+    return const CustomPaint(
+      painter: _AuroraPainter(),
+      isComplex: true,
+      willChange: false,
+    );
   }
 }
 
@@ -17,10 +22,9 @@ class _AuroraPainter extends CustomPainter {
   const _AuroraPainter();
 
   static const _curtains = [
-    (0.10, 0.42, 0.20, Color(0xFF3AFFA0), 0.30),
-    (0.26, 0.30, 0.34, Color(0xFF4AE3FF), 0.22),
-    (0.48, 0.40, 0.60, Color(0xFF7B5BFF), 0.26),
-    (0.66, 0.26, 0.84, Color(0xFFFF4D9E), 0.20),
+    (0.08, 0.48, 0.20, Color(0xFF3AFFA0), 0.28),
+    (0.38, 0.38, 0.44, Color(0xFF4AE3FF), 0.20),
+    (0.62, 0.32, 0.76, Color(0xFF7B5BFF), 0.24),
   ];
 
   @override
@@ -69,7 +73,7 @@ class _AuroraPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = width * size.width * 0.9
       ..strokeCap = StrokeCap.round
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 28)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16)
       ..color = color.withValues(alpha: opacity);
     canvas.drawPath(path, glow);
     final core = Paint()

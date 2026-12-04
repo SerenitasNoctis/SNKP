@@ -18,6 +18,8 @@ class TvButton extends StatelessWidget {
     this.width,
     this.focusNode,
     this.semanticLabel,
+    this.color,
+    this.foregroundColor,
   });
 
   final Glyph glyph;
@@ -32,13 +34,23 @@ class TvButton extends StatelessWidget {
   final FocusNode? focusNode;
   final String? semanticLabel;
 
+  /// Overrides the fill while keeping the rest of the button's styling.
+  final Color? color;
+
+  /// Overrides both the label and the glyph colour.
+  final Color? foregroundColor;
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final foreground = filled
-        ? colorScheme.onPrimary
-        : (circular ? colorScheme.primary : colorScheme.onSurface);
-    final glyphColor = filled ? colorScheme.onPrimary : colorScheme.primary;
+    final background = color ?? (filled ? colorScheme.primary : null);
+    final foreground =
+        foregroundColor ??
+        (filled
+            ? colorScheme.onPrimary
+            : (circular ? colorScheme.primary : colorScheme.onSurface));
+    final glyphColor =
+        foregroundColor ?? (filled ? colorScheme.onPrimary : colorScheme.primary);
     final glyphSize = circular ? (size >= 120 ? 72.0 : size * 0.5) : 28.0;
     final Widget icon = loading
         ? CommonCircleLoading(size: glyphSize, color: glyphColor)
@@ -84,7 +96,7 @@ class TvButton extends StatelessWidget {
       focusNode: focusNode,
       onPressed: onPressed,
       shape: circular ? AppShape.circle : AppShape.full,
-      color: filled ? colorScheme.primary : null,
+      color: background,
       width: circular ? size : width,
       height: circular ? size : height,
       padding: circular
