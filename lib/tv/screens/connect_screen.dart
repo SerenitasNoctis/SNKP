@@ -428,61 +428,66 @@ class _HeroPowerCard extends StatelessWidget {
     };
 
     return TvCard(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          DecoratedBox(
-            decoration: ShapeDecoration(
-              shape: AppShape.circle,
-              color: statusAccent.withValues(alpha: 0.14),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: TvButton(
-                glyph: icon,
-                label: buttonLabel,
-                circular: true,
-                filled: true,
-                autofocus: true,
-                size: buttonSize,
-                color: buttonColor,
-                foregroundColor: buttonForeground,
-                ringColor: ringColor,
-                loading: isTransitioning,
-                enabled: !isTransitioning,
-                focusNode: focusNode,
-                scrollIntoView: false,
-                semanticLabel: '$statusLabel — $buttonLabel',
-                onPressed: isTransitioning ? null : onToggle,
+      child: Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  shape: AppShape.circle,
+                  color: statusAccent.withValues(alpha: 0.14),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: TvButton(
+                    glyph: icon,
+                    label: buttonLabel,
+                    circular: true,
+                    filled: true,
+                    autofocus: true,
+                    size: buttonSize,
+                    color: buttonColor,
+                    foregroundColor: buttonForeground,
+                    ringColor: ringColor,
+                    loading: isTransitioning,
+                    enabled: true,
+                    focusNode: focusNode,
+                    scrollIntoView: false,
+                    semanticLabel: '$statusLabel — $buttonLabel',
+                    onPressed: isTransitioning ? () {} : onToggle,
+                  ),
+                ),
               ),
-            ),
+              SizedBox(height: metrics.gap),
+              Text(
+                statusLabel,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TvTypography.heroStatus(
+                  context,
+                  compact: metrics.isCompact,
+                ).copyWith(color: statusAccent),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                runTime != null
+                    ? '${appLocalizations.runTime}: ${getTimeText(runTime)}'
+                    : (hasProfile
+                          ? (tunEnabled ? 'TUN' : appLocalizations.disconnected)
+                          : appLocalizations.nullProfileDesc),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TvTypography.rowSubtitle(context),
+              ),
+              SizedBox(height: metrics.gap * 0.75),
+              const _TrafficSummaryStrip(),
+            ],
           ),
-          SizedBox(height: metrics.gap),
-          Text(
-            statusLabel,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TvTypography.heroStatus(
-              context,
-              compact: metrics.isCompact,
-            ).copyWith(color: statusAccent),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            runTime != null
-                ? '${appLocalizations.runTime}: ${getTimeText(runTime)}'
-                : (hasProfile
-                      ? appLocalizations.turnOn
-                      : appLocalizations.nullProfileDesc),
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TvTypography.rowSubtitle(context),
-          ),
-          SizedBox(height: metrics.gap * 0.75),
-          const _TrafficSummaryStrip(),
-        ],
+        ),
       ),
     );
   }

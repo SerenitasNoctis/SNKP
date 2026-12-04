@@ -100,65 +100,68 @@ class _TvModalDialogState extends State<_TvModalDialog> {
           maxWidth: metrics.isCompact ? 560 : 640,
           maxHeight: MediaQuery.sizeOf(context).height * 0.84,
         ),
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            color: tokens.floatingBackground,
-            shape: AppShape.xxl.copyWith(
-              side: BorderSide(color: tokens.dividerColor, width: 1),
-            ),
-            shadows: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: tokens.isDark ? 0.55 : 0.22),
-                blurRadius: 32,
-                spreadRadius: 4,
+        child: Material(
+          type: MaterialType.transparency,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: tokens.floatingBackground,
+              shape: AppShape.xxl.copyWith(
+                side: BorderSide(color: tokens.dividerColor, width: 1),
               ),
-            ],
-          ),
-          child: SurfaceScope(
-            level: SurfaceLevel.floatingOf(colorScheme),
-            child: Padding(
-              padding: EdgeInsets.all(metrics.isCompact ? 24 : 32),
-              child: TvFocusScope(
-                focusNode: _primaryFocus,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      widget.title,
-                      style: TvTypography.cardTitle(
-                        context,
-                        compact: metrics.isCompact,
+              shadows: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: tokens.isDark ? 0.55 : 0.22),
+                  blurRadius: 32,
+                  spreadRadius: 4,
+                ),
+              ],
+            ),
+            child: SurfaceScope(
+              level: SurfaceLevel.floatingOf(colorScheme),
+              child: Padding(
+                padding: EdgeInsets.all(metrics.isCompact ? 24 : 32),
+                child: TvFocusScope(
+                  focusNode: _primaryFocus,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        widget.title,
+                        style: TvTypography.cardTitle(
+                          context,
+                          compact: metrics.isCompact,
+                        ),
                       ),
-                    ),
-                    if (widget.message != null && widget.message!.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Flexible(
-                        child: SingleChildScrollView(
-                          child: Text(
-                            widget.message!,
-                            style: TvTypography.rowSubtitle(context).copyWith(
-                              color: colorScheme.onSurfaceVariant,
+                      if (widget.message != null && widget.message!.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Flexible(
+                          child: SingleChildScrollView(
+                            child: Text(
+                              widget.message!,
+                              style: TvTypography.rowSubtitle(context).copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                    if (widget.content != null) ...[
-                      const SizedBox(height: 16),
-                      Flexible(child: widget.content!),
-                    ],
-                    if (widget.actions.isNotEmpty) ...[
-                      SizedBox(height: metrics.gap),
-                      for (var i = 0; i < widget.actions.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 10),
-                        _DialogActionButton(
-                          action: widget.actions[i],
-                          focusNode: i == focusIndex ? _primaryFocus : null,
-                        ),
+                      ],
+                      if (widget.content != null) ...[
+                        const SizedBox(height: 16),
+                        Flexible(child: widget.content!),
+                      ],
+                      if (widget.actions.isNotEmpty) ...[
+                        SizedBox(height: metrics.gap),
+                        for (var i = 0; i < widget.actions.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 10),
+                          _DialogActionButton(
+                            action: widget.actions[i],
+                            focusNode: i == focusIndex ? _primaryFocus : null,
+                          ),
+                        ],
                       ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -277,88 +280,91 @@ class _TvMenuDialogState extends State<_TvMenuDialog> {
           maxWidth: metrics.isCompact ? 560 : 660,
           maxHeight: MediaQuery.sizeOf(context).height * 0.82,
         ),
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            color: tokens.floatingBackground,
-            shape: AppShape.xxl.copyWith(
-              side: BorderSide(color: tokens.dividerColor, width: 1),
-            ),
-            shadows: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: tokens.isDark ? 0.55 : 0.22),
-                blurRadius: 32,
-                spreadRadius: 4,
+        child: Material(
+          type: MaterialType.transparency,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: tokens.floatingBackground,
+              shape: AppShape.xxl.copyWith(
+                side: BorderSide(color: tokens.dividerColor, width: 1),
               ),
-            ],
-          ),
-          child: SurfaceScope(
-            level: SurfaceLevel.floatingOf(tokens.colorScheme),
-            child: Padding(
-              padding: EdgeInsets.all(metrics.isCompact ? 22 : 28),
-              child: TvFocusScope(
-                focusNode: _initialFocus,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      widget.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TvTypography.cardTitle(
-                        context,
-                        compact: metrics.isCompact,
-                      ),
-                    ),
-                    if (widget.subtitle != null && widget.subtitle!.isNotEmpty) ...[
-                      const SizedBox(height: 4),
+              shadows: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: tokens.isDark ? 0.55 : 0.22),
+                  blurRadius: 32,
+                  spreadRadius: 4,
+                ),
+              ],
+            ),
+            child: SurfaceScope(
+              level: SurfaceLevel.floatingOf(tokens.colorScheme),
+              child: Padding(
+                padding: EdgeInsets.all(metrics.isCompact ? 22 : 28),
+                child: TvFocusScope(
+                  focusNode: _initialFocus,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       Text(
-                        widget.subtitle!,
-                        maxLines: 2,
+                        widget.title,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TvTypography.caption(context),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (var i = 0; i < widget.options.length; i++) ...[
-                              if (i > 0) const SizedBox(height: 8),
-                              TvListRow(
-                                focusNode: i == targetIndex ? _initialFocus : null,
-                                compact: true,
-                                glyph: widget.options[i].glyph,
-                                title: widget.options[i].label,
-                                subtitle: widget.options[i].subtitle,
-                                selected: widget.options[i].selected,
-                                showChevron: false,
-                                titleStyle: widget.options[i].destructive
-                                    ? TvTypography.rowTitle(
-                                        context,
-                                        compact: true,
-                                      ).copyWith(
-                                        color: tokens.colorScheme.destructive,
-                                      )
-                                    : null,
-                                onPressed: () {
-                                  Navigator.of(context).pop();
-                                  unawaited(
-                                    Future<void>.microtask(
-                                      widget.options[i].onSelected,
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ],
+                        style: TvTypography.cardTitle(
+                          context,
+                          compact: metrics.isCompact,
                         ),
                       ),
-                    ),
-                  ],
+                      if (widget.subtitle != null && widget.subtitle!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          widget.subtitle!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TvTypography.caption(context),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var i = 0; i < widget.options.length; i++) ...[
+                                if (i > 0) const SizedBox(height: 8),
+                                TvListRow(
+                                  focusNode: i == targetIndex ? _initialFocus : null,
+                                  compact: true,
+                                  glyph: widget.options[i].glyph,
+                                  title: widget.options[i].label,
+                                  subtitle: widget.options[i].subtitle,
+                                  selected: widget.options[i].selected,
+                                  showChevron: false,
+                                  titleStyle: widget.options[i].destructive
+                                      ? TvTypography.rowTitle(
+                                          context,
+                                          compact: true,
+                                        ).copyWith(
+                                          color: tokens.colorScheme.destructive,
+                                        )
+                                      : null,
+                                  onPressed: () {
+                                    Navigator.of(context).pop();
+                                    unawaited(
+                                      Future<void>.microtask(
+                                        widget.options[i].onSelected,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

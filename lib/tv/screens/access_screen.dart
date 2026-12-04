@@ -44,7 +44,11 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
   void initState() {
     super.initState();
     _listController = sheetScrollController(context);
-    unawaited(_loadPackages());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(_loadPackages());
+      }
+    });
   }
 
   @override
@@ -541,7 +545,10 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
         title: appLocalizations.noData,
       );
     }
-    _rowMemory.prune({for (final p in packages) p.packageName});
+    _rowMemory.prune(
+      {for (final p in packages) p.packageName},
+      keepFocused: true,
+    );
 
     return SingleChildScrollView(
       controller: _listController,

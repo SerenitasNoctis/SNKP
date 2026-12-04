@@ -14,8 +14,10 @@ void main() {
   });
 
   for (final size in const [
-    Size(1920, 1080),
     Size(1280, 720),
+    Size(1920, 1080),
+    Size(2560, 1440),
+    Size(3840, 2160),
   ]) {
     testWidgets('TvScaffold fits ${size.width.toInt()}x${size.height.toInt()}', (
       tester,
@@ -29,10 +31,11 @@ void main() {
           includeNavigatorKey: false,
           child: TvScaffold(
             title: 'Settings',
+            subtitle: 'Network & Core',
             actions: TvButton(
               glyph: AppGlyphs.edit,
               circular: true,
-              size: 64,
+              size: 56,
               onPressed: () {},
             ),
             child: SingleChildScrollView(

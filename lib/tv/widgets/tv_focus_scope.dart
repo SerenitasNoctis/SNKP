@@ -99,13 +99,17 @@ class TvFocusMemory {
     return null;
   }
 
-  void prune(Set<String> validKeys) {
+  void prune(Set<String> validKeys, {bool keepFocused = false}) {
     final removed = <String>[
       for (final key in _nodes.keys)
         if (!validKeys.contains(key)) key,
     ];
     for (final key in removed) {
-      final node = _nodes.remove(key);
+      final node = _nodes[key];
+      if (keepFocused && node != null && node.hasFocus) {
+        continue;
+      }
+      _nodes.remove(key);
       if (node != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) => node.dispose());
       }
