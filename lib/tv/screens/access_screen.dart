@@ -184,7 +184,6 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
 
   Widget _buildControls(
     AccessControlProps accessControl,
-    bool hasChanges,
     AppLocalizations appLocalizations,
   ) {
     final modeText = switch (accessControl.mode) {
@@ -226,18 +225,6 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
                   : AccessControlMode.acceptSelected,
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            TvButton(
-              glyph: AppGlyphs.check,
-              label: appLocalizations.save,
-              filled: hasChanges,
-              onPressed: hasChanges ? _handleSave : null,
-            ),
-          ],
         ),
       ],
     );
@@ -381,7 +368,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildControls(accessControl, hasChanges, appLocalizations),
+              _buildControls(accessControl, appLocalizations),
               const SizedBox(height: tvGap),
               Expanded(
                 child: _buildBody(

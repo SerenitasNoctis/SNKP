@@ -19,6 +19,7 @@ class TvListRow extends StatelessWidget {
     this.showChevron = true,
     this.focusNode,
     this.onPressed,
+    this.color,
   });
 
   final Glyph? glyph;
@@ -34,6 +35,10 @@ class TvListRow extends StatelessWidget {
   final FocusNode? focusNode;
   final VoidCallback? onPressed;
 
+  /// Overrides the row fill, so a row inside a grouped card can stay
+  /// transparent and let the card be the surface.
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
@@ -43,23 +48,24 @@ class TvListRow extends StatelessWidget {
     final trailing = this.trailing;
     final titleStyle =
         this.titleStyle ??
-        AppTextStyle.title3
+        AppTextStyle.title2
             .of(context)
             .copyWith(color: colorScheme.onSurface);
-    final valueStyle = AppTextStyle.title3
+    final valueStyle = AppTextStyle.title2
         .of(context)
         .copyWith(color: valueColor ?? colorScheme.onSurface);
     return TvFocusable(
       focusNode: focusNode,
       onPressed: onPressed,
+      color: color,
       shape: AppShape.xl,
       height: tvRowHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 28),
       semanticLabel: subtitle == null ? title : '$title, $subtitle',
       child: Row(
         children: [
           if (glyph != null) ...[
-            GlyphIcon(glyph, size: 28, color: colorScheme.onSurfaceVariant),
+            GlyphIcon(glyph, size: 32, color: colorScheme.onSurfaceVariant),
             const SizedBox(width: 24),
           ],
           Expanded(
@@ -74,12 +80,12 @@ class TvListRow extends StatelessWidget {
                   style: titleStyle,
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyle.subheadline
+                    style: AppTextStyle.body
                         .of(context)
                         .copyWith(color: colorScheme.onSurfaceVariant),
                   ),
@@ -115,7 +121,7 @@ class TvListRow extends StatelessWidget {
             const SizedBox(width: 16),
             GlyphIcon(
               AppGlyphs.chevronForward,
-              size: 24,
+              size: 28,
               color: colorScheme.onSurfaceVariant,
             ),
           ],

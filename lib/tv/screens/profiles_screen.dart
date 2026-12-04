@@ -26,7 +26,10 @@ class ProfilesScreen extends ConsumerStatefulWidget {
 class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
   final FocusNode _targetFocus = FocusNode(debugLabel: 'tv_profiles_target');
   final Map<int, FocusNode> _rowFocus = {};
-  int? _focusedId;
+
+  /// Only the header actions listen to this, so moving focus between rows
+  /// never rebuilds the list.
+  final ValueNotifier<int?> _focusedId = ValueNotifier(null);
 
   @override
   void initState() {
@@ -38,6 +41,7 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
   void dispose() {
     _targetFocus.removeListener(_onTargetFocus);
     _targetFocus.dispose();
+    _focusedId.dispose();
     for (final node in _rowFocus.values) {
       node.dispose();
     }
@@ -55,7 +59,7 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
         ? currentId
         : fallbackId;
     if (targetId != null) {
-      setState(() => _focusedId = targetId);
+      _focusedId.value = targetId;
     }
   }
 
@@ -64,7 +68,7 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
       final node = FocusNode(debugLabel: 'tv_profiles_row_$id');
       node.addListener(() {
         if (node.hasFocus && mounted) {
-          setState(() => _focusedId = id);
+          _focusedId.value = id;
         }
       });
       return node;
@@ -72,7 +76,7 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
   }
 
   Profile? get _focusedProfile {
-    final id = _focusedId;
+    final id = _focusedId.value;
     if (id == null) {
       return null;
     }
@@ -137,7 +141,6 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
     final targetId = profiles.any((profile) => profile.id == currentId)
         ? currentId
         : fallbackId;
-    final focused = _focusedProfile;
     final content = profiles.isEmpty
         ? Center(
             child: Text(
@@ -174,34 +177,40 @@ class _ProfilesScreenState extends ConsumerState<ProfilesScreen> {
           );
     return TvScaffold(
       title: appLocalizations.profiles,
-      actions: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: tvGap,
-        children: [
-          AddProfileMenu(
-            builder: (open) => TvButton(
-              glyph: AppGlyphs.addCircle,
-              circular: true,
-              size: 64,
-              semanticLabel: appLocalizations.addProfile,
-              onPressed: open,
-            ),
-          ),
-          TvButton(
-            glyph: AppGlyphs.edit,
-            circular: true,
-            size: 64,
-            semanticLabel: appLocalizations.edit,
-            onPressed: focused == null ? null : () => _edit(focused),
-          ),
-          TvButton(
-            glyph: AppGlyphs.delete,
-            circular: true,
-            size: 64,
-            semanticLabel: appLocalizations.delete,
-            onPressed: focused == null ? null : () => _delete(focused),
-          ),
-        ],
+      actions: ValueListenableBuilder<int?>(
+        valueListenable: _focusedId,
+        builder: (context, _, _) {
+          final focused = _focusedProfile;
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: tvGap,
+            children: [
+              AddProfileMenu(
+                builder: (open) => TvButton(
+                  glyph: AppGlyphs.addCircle,
+                  circular: true,
+                  size: 64,
+                  semanticLabel: appLocalizations.addProfile,
+                  onPressed: open,
+                ),
+              ),
+              TvButton(
+                glyph: AppGlyphs.edit,
+                circular: true,
+                size: 64,
+                semanticLabel: appLocalizations.edit,
+                onPressed: focused == null ? null : () => _edit(focused),
+              ),
+              TvButton(
+                glyph: AppGlyphs.delete,
+                circular: true,
+                size: 64,
+                semanticLabel: appLocalizations.delete,
+                onPressed: focused == null ? null : () => _delete(focused),
+              ),
+            ],
+          );
+        },
       ),
       child: profiles.isEmpty
           ? content
