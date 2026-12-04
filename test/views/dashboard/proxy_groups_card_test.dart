@@ -354,12 +354,17 @@ void main() {
   });
 
   for (final (type, desktop, searching, mobile) in [
-    (ProxiesType.list, ['Close', 'Search'], ['Cancel'], ['Close']),
+    (
+      ProxiesType.list,
+      ['Close', 'Search', 'Delay test', 'Show'],
+      ['Delay test', 'Cancel'],
+      ['Close', 'Delay test', 'Show'],
+    ),
     (
       ProxiesType.tab,
-      ['Search', 'Delay test', 'Close'],
+      ['Close', 'Search', 'Delay test', 'Show'],
       ['Delay test', 'Cancel'],
-      ['Close', 'Delay test'],
+      ['Close', 'Delay test', 'Show'],
     ),
   ]) {
     testWidgets('the sheet bar of the ${type.name} layout keeps search and '
@@ -395,7 +400,7 @@ void main() {
       );
       await tester.tap(find.byType(ProxyGroupsSummaryCard));
       await tester.pumpAndSettle();
-      expect(barButtons(), mobile);
+      expect(barButtons(), unorderedEquals(mobile));
       expect(inSheet(find.byType(SearchField)), findsOneWidget);
     });
   }

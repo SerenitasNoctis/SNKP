@@ -35,6 +35,7 @@ void main() {
       overrides: [
         profilesProvider.overrideWith(TestProfiles.new),
         setupActionProvider.overrideWith(_RecordingSetupAction.new),
+        initProvider.overrideWithValue(true),
       ],
     );
     globalState.container = container;
