@@ -157,6 +157,8 @@ final class HelperClient {
 
   Future<HelperReadiness> readiness({
     Duration? timeout,
+    Duration connectTimeout = const Duration(milliseconds: 300),
+    Duration receiveTimeout = const Duration(seconds: 2),
     bool logFailure = true,
   }) async {
     if (timeout != null && timeout <= Duration.zero) {
@@ -179,7 +181,12 @@ final class HelperClient {
         '$baseUrl/ping',
         queryParameters: {'coreSha256': coreSha256},
         cancelToken: cancelToken,
-        options: _options(ResponseType.plain, acceptAnyStatus: true),
+        options: _options(
+          ResponseType.plain,
+          acceptAnyStatus: true,
+          connectTimeout: connectTimeout,
+          receiveTimeout: receiveTimeout,
+        ),
       );
       return response.statusCode == HttpStatus.ok
           ? _readyFromOk(response, logFailure)
@@ -427,11 +434,12 @@ final class HelperClient {
   Options _options(
     ResponseType responseType, {
     bool acceptAnyStatus = false,
+    Duration connectTimeout = const Duration(milliseconds: 300),
     Duration receiveTimeout = const Duration(seconds: 2),
   }) {
     return Options(
       responseType: responseType,
-      connectTimeout: const Duration(milliseconds: 300),
+      connectTimeout: connectTimeout,
       receiveTimeout: receiveTimeout,
       // The Helper reports readiness via non-2xx (400, 409, ...), so only
       // transport errors should surface as DioExceptions.
@@ -515,18 +523,40 @@ final class HelperLauncherResolver implements DesktopCoreLauncherResolver {
   final CoreProcessLauncher helperLauncher;
   final HelperReadinessProbe helperReady;
 
+  /// A longer probe used only shortly after the OS resumes, when the Helper
+  /// may still be waking up and its normal two-second ping budget says little.
+  final HelperReadinessProbe? helperReadyAfterWake;
+
+  final bool Function()? isAfterWake;
+
   const HelperLauncherResolver({
     required this.hasHelper,
     required this.directLauncher,
     required this.helperLauncher,
     required this.helperReady,
+    this.helperReadyAfterWake,
+    this.isAfterWake,
   });
 
   @override
   Future<CoreProcessLauncher> resolve() async {
     if (!hasHelper) return directLauncher;
-    final readiness = await helperReady();
-    if (readiness == HelperReadiness.ready) {
+    final afterWake = isAfterWake?.call() ?? false;
+    final readiness = afterWake
+        ? await (helperReadyAfterWake ?? helperReady)()
+        : await helperReady();
+    // A ping timeout right after resume only means the Helper was slow to
+    // answer. Try the Helper start (which has its own generous timeout) and
+    // fall back only on an error that proves it could not spawn a Core.
+    if (readiness == HelperReadiness.ready ||
+        (afterWake && readiness == HelperReadiness.notReady)) {
+      if (readiness != HelperReadiness.ready) {
+        commonPrint.log(
+          'Helper did not answer after system resume; trying the Helper '
+          'start instead of a direct Core',
+          logLevel: LogLevel.warning,
+        );
+      }
       return FallbackCoreLauncher(
         primary: helperLauncher,
         fallback: directLauncher,

@@ -86,6 +86,51 @@ class CoreAction extends _$CoreAction {
     }
   }
 
+  /// Runs after the OS wakes from sleep. A direct Core cannot create the TUN
+  /// on a machine where the Helper owns that privilege, so a dead Core is
+  /// restarted through the one lifecycle owner instead of being left silent.
+  Future<void> handleSystemResumed() async {
+    if (!system.isDesktop ||
+        ref.read(safeModeProvider) ||
+        !ref.read(isStartProvider)) {
+      return;
+    }
+    _core.markSystemResumed();
+    final status = ref.read(coreStatusProvider);
+    if (status == CoreStatus.connecting) {
+      return;
+    }
+    if (status == CoreStatus.disconnected) {
+      commonPrint.log(
+        'Core is down after system resume; restarting',
+        logLevel: LogLevel.warning,
+      );
+      if (await restartCore()) {
+        await ref.read(systemActionProvider.notifier).handleSystemResumed();
+      }
+      return;
+    }
+    if (!await _core.probeLiveness()) {
+      commonPrint.log(
+        'Core did not answer after system resume; restarting',
+        logLevel: LogLevel.warning,
+      );
+      if (await restartCore()) {
+        await ref.read(systemActionProvider.notifier).handleSystemResumed();
+      }
+      return;
+    }
+    try {
+      await _core.resetNetwork();
+    } catch (error) {
+      commonPrint.log(
+        'resetNetwork after system resume failed: ${compactError(error)}',
+        logLevel: coreFailureLogLevel(error),
+      );
+    }
+    await ref.read(systemActionProvider.notifier).handleSystemResumed();
+  }
+
   Future<void> requestGc() async {
     await _core.requestGc();
   }

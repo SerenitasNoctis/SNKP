@@ -649,6 +649,39 @@ void main() {
     expect(await resolver.resolve(), same(direct));
   });
 
+  test('a post-resume Helper timeout still tries the Helper', () async {
+    final direct = FakeLauncher(owner: CoreProcessOwner.direct, pid: 1);
+    final helper = FakeLauncher(owner: CoreProcessOwner.helper, pid: 2);
+    final resolver = HelperLauncherResolver(
+      hasHelper: true,
+      directLauncher: direct,
+      helperLauncher: helper,
+      helperReady: () async => HelperReadiness.notReady,
+      helperReadyAfterWake: () async => HelperReadiness.notReady,
+      isAfterWake: () => true,
+    );
+
+    final resolved = await resolver.resolve();
+
+    expect(resolved, isA<FallbackCoreLauncher>());
+    expect((resolved as FallbackCoreLauncher).primary, same(helper));
+  });
+
+  test('a missing Helper manifest still selects direct after resume', () async {
+    final direct = FakeLauncher(owner: CoreProcessOwner.direct, pid: 1);
+    final helper = FakeLauncher(owner: CoreProcessOwner.helper, pid: 2);
+    final resolver = HelperLauncherResolver(
+      hasHelper: true,
+      directLauncher: direct,
+      helperLauncher: helper,
+      helperReady: () async => HelperReadiness.manifestMissing,
+      helperReadyAfterWake: () async => HelperReadiness.manifestMissing,
+      isAfterWake: () => true,
+    );
+
+    expect(await resolver.resolve(), same(direct));
+  });
+
   test('launcher resolver never probes Helper without one installed', () async {
     final direct = FakeLauncher(owner: CoreProcessOwner.direct, pid: 1);
     final helper = FakeLauncher(owner: CoreProcessOwner.helper, pid: 2);

@@ -37,6 +37,7 @@ enum CoreMethod {
   getConnectionCount,
   closeConnections,
   resetConnections,
+  resetNetwork,
   clearDnsCache,
   closeConnection,
   getExternalProviders,

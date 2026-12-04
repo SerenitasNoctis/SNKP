@@ -12,6 +12,60 @@ import (
 	"github.com/metacubex/mihomo/tunnel/statistic"
 )
 
+func joinTestTrackers(t *testing.T, count int) {
+	t.Helper()
+	direct := outbound.NewDirectWithOption(outbound.DirectOption{Name: "DIRECT"})
+	for i := 0; i < count; i++ {
+		local, remote := net.Pipe()
+		go func() { _, _ = io.Copy(io.Discard, remote) }()
+		tracker := statistic.NewTCPTracker(
+			outbound.NewConn(local, direct),
+			statistic.DefaultManager,
+			&constant.Metadata{},
+			nil,
+			0,
+			0,
+			false,
+		)
+		t.Cleanup(func() {
+			_ = tracker.Close()
+			_ = remote.Close()
+		})
+	}
+}
+
+func TestGetConnectionsLimitTakesTheNewestHead(t *testing.T) {
+	before := handleGetConnectionCount()
+	joinTestTrackers(t, 3)
+
+	if got := handleGetConnectionCount(); got != before+3 {
+		t.Fatalf("count = %d, want %d", got, before+3)
+	}
+	if got := len(handleGetConnections(2).Connections); got != 2 {
+		t.Errorf("limited connections = %d, want 2", got)
+	}
+	if got := len(handleGetConnections(0).Connections); got != before+3 {
+		t.Errorf("unlimited connections = %d, want %d", got, before+3)
+	}
+}
+
+func TestGetConnectionsWithoutArgumentsReadsEveryConnection(t *testing.T) {
+	before := handleGetConnectionCount()
+	joinTestTrackers(t, 1)
+
+	result, err := getConnectionsHandler(&MethodCall{Method: getConnectionsMethod})
+	if err != nil {
+		t.Fatalf("getConnections: %v", err)
+	}
+	snapshot, ok := result.(*statistic.Snapshot)
+	if !ok {
+		t.Fatalf("result = %T, want *statistic.Snapshot", result)
+	}
+	if got := len(snapshot.Connections); got != before+1 {
+		t.Errorf("connections = %d, want %d", got, before+1)
+	}
+}
+
 func TestProxyOnlyTrafficLeavesOutADirectProxyOfAnyName(t *testing.T) {
 	direct := outbound.NewDirectWithOption(outbound.DirectOption{Name: "直连"})
 	reject := outbound.NewRejectWithOption(outbound.RejectOption{Name: "HK"})

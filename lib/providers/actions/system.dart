@@ -168,6 +168,20 @@ class SystemAction extends _$SystemAction {
     );
   }
 
+  /// Re-applies what the OS can drop on resume: system DNS, the system proxy
+  /// and the host address the Core routes for.
+  Future<void> handleSystemResumed() async {
+    if (!system.isDesktop) {
+      return;
+    }
+    final routeTracker = ref.read(routeTrackerProvider.notifier);
+    routeTracker.bumpHostEpoch();
+    routeTracker.markResumed();
+    unawaited(systemDnsCoordinator?.resync() ?? Future.value());
+    unawaited(updateLocalIp());
+    await systemProxyQueue?.apply(ref.read(proxyStateProvider));
+  }
+
   Future<void> updateLocalIp() async {
     ref.read(localIpProvider.notifier).value = null;
     await Future.delayed(commonDuration);

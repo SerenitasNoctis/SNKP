@@ -1,6 +1,8 @@
 package core
 
 import (
+	"sort"
+
 	"github.com/metacubex/mihomo/component/iface"
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/dns"
@@ -21,8 +23,18 @@ func handleResetTraffic() {
 	statistic.DefaultManager.ResetStatistic()
 }
 
-func handleGetConnections() *statistic.Snapshot {
-	return statistic.DefaultManager.Snapshot()
+// The dashboard draws the newest rows, so a limit takes the head by start:
+// the manager's map has no order of its own to rely on.
+func handleGetConnections(limit int) *statistic.Snapshot {
+	snapshot := statistic.DefaultManager.Snapshot()
+	if limit <= 0 || len(snapshot.Connections) <= limit {
+		return snapshot
+	}
+	sort.Slice(snapshot.Connections, func(i, j int) bool {
+		return snapshot.Connections[i].Start.After(snapshot.Connections[j].Start)
+	})
+	snapshot.Connections = snapshot.Connections[:limit]
+	return snapshot
 }
 
 func handleGetConnectionCount() int {

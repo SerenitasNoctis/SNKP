@@ -12,6 +12,7 @@ import 'desktop/lifecycle.dart';
 import 'desktop/model.dart';
 import 'desktop/rpc_client.dart';
 import 'desktop/transport.dart';
+import 'desktop/wake.dart';
 import 'event.dart';
 import 'interface.dart';
 import 'method.dart';
@@ -44,6 +45,12 @@ class CoreService extends CoreHandlerInterface {
         directLauncher: directLauncher,
         helperLauncher: HelperLauncher(helperClient),
         helperReady: () => helperClient.readiness(),
+        helperReadyAfterWake: () => helperClient.readiness(
+          timeout: const Duration(seconds: 8),
+          connectTimeout: const Duration(seconds: 1),
+          receiveTimeout: const Duration(seconds: 6),
+        ),
+        isAfterWake: () => desktopWakeState.isRecent,
       ),
       verifyPeerPid: system.isWindows,
     );

@@ -110,7 +110,7 @@ mixin CoreInterface {
 
   Future<bool> crash();
 
-  FutureOr<List<TrackerInfo>> getConnections();
+  FutureOr<List<TrackerInfo>> getConnections({int limit = 0});
 
   FutureOr<int> getConnectionCount();
 
@@ -531,8 +531,11 @@ abstract class CoreHandlerInterface with CoreInterface {
   }
 
   @override
-  Future<List<TrackerInfo>> getConnections() async {
-    final data = await _invokeMethod<Object>(method: CoreMethod.getConnections);
+  Future<List<TrackerInfo>> getConnections({int limit = 0}) async {
+    final data = await _invokeMethod<Object>(
+      method: CoreMethod.getConnections,
+      arguments: limit > 0 ? {'limit': limit} : null,
+    );
     return data is List<TrackerInfo> ? data : trackerInfosOf(data);
   }
 
@@ -551,6 +554,10 @@ abstract class CoreHandlerInterface with CoreInterface {
   Future<bool> resetConnections() async {
     return await _invokeMethod<bool>(method: CoreMethod.resetConnections) ??
         false;
+  }
+
+  Future<bool> resetNetwork() async {
+    return await _invokeMethod<bool>(method: CoreMethod.resetNetwork) ?? false;
   }
 
   @override

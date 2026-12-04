@@ -11,6 +11,8 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 
+import 'desktop/wake.dart';
+
 class CoreController {
   static CoreController? _instance;
   late CoreHandlerInterface _interface;
@@ -245,8 +247,11 @@ class CoreController {
     return _interface.proxyDetails(params);
   }
 
-  Future<List<TrackerInfo>> getConnections() async {
-    return _interface.getConnections();
+  Future<List<TrackerInfo>> getConnections({int limit = 0}) async {
+    if (limit <= 0) {
+      return _interface.getConnections();
+    }
+    return _interface.getConnections(limit: limit);
   }
 
   Future<int> getConnectionCount() async {
@@ -263,6 +268,29 @@ class CoreController {
 
   Future<void> resetConnections() async {
     await _interface.resetConnections();
+  }
+
+  Future<bool> resetNetwork() => _interface.resetNetwork();
+
+  /// A cheap read used after resume. The RPC client keeps a method alive for
+  /// minutes, so the caller needs its own short answer.
+  Future<bool> probeLiveness({
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    try {
+      await _interface.getConnectionCount().timeout(timeout);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Starts the window in which a desktop Helper readiness timeout is not
+  /// taken as proof that privileged launch is unavailable.
+  void markSystemResumed() {
+    if (system.isDesktop) {
+      desktopWakeState.markResumed();
+    }
   }
 
   Future<bool> clearDnsCache() async {

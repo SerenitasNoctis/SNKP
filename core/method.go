@@ -215,10 +215,11 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	getTrafficMethod:               withArguments(handleGetTraffic),
 	getTotalTrafficMethod:          withArguments(handleGetTotalTraffic),
 	resetTrafficMethod:             acknowledged(handleResetTraffic),
-	getConnectionsMethod:           withoutArguments(handleGetConnections),
+	getConnectionsMethod:           getConnectionsHandler,
 	getConnectionCountMethod:       withoutArguments(handleGetConnectionCount),
 	closeConnectionsMethod:         withoutArguments(handleCloseConnections),
 	resetConnectionsMethod:         withoutArguments(handleResetConnections),
+	resetNetworkMethod:             acknowledged(handleResetNetwork),
 	clearDnsCacheMethod:            acknowledged(handleClearDnsCache),
 	closeConnectionMethod:          withArguments(handleCloseConnection),
 	getExternalProvidersMethod:     withoutArguments(handleGetExternalProviders),
@@ -229,6 +230,18 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	dumpRuleSetMethod:              withFallible(handleDumpRuleSet),
 	compileRuleSetMethod:           withFallible(handleCompileRuleSet),
 	clearEffectMethod:              withMessage(handleClearEffect),
+}
+
+func getConnectionsHandler(call *MethodCall) (any, error) {
+	var params GetConnectionsParams
+	if len(call.Arguments) > 0 && string(call.Arguments) != "null" {
+		var err error
+		params, err = decodeArguments[GetConnectionsParams](call)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return handleGetConnections(params.Limit), nil
 }
 
 func watchRouteHandler(call *MethodCall) (any, error) {

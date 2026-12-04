@@ -25,6 +25,7 @@ class _TrayManagerState extends ConsumerState<TrayManager> {
   StreamSubscription<TrayEvent>? _subscription;
   bool _isUpdating = false;
   bool _hasPendingUpdate = false;
+  DateTime? _lastSystemResume;
 
   @override
   void initState() {
@@ -103,9 +104,28 @@ class _TrayManagerState extends ConsumerState<TrayManager> {
         window?.show();
       case TrayMenuRequested():
         _reportFailure(Tray.instance.openMenu());
+      case TraySystemResumed():
+        _handleSystemResumed();
       case TrayMenuItemSelected():
         break;
     }
+  }
+
+  void _handleSystemResumed() {
+    if (!mounted) {
+      return;
+    }
+    // Windows reports both PBT_APMRESUMEAUTOMATIC and PBT_APMRESUMESUSPEND
+    // for one wake, and a resume can follow a taskbar restart.
+    final now = DateTime.now();
+    final last = _lastSystemResume;
+    if (last != null && now.difference(last) < const Duration(seconds: 5)) {
+      return;
+    }
+    _lastSystemResume = now;
+    _reportFailure(
+      ref.read(coreActionProvider.notifier).handleSystemResumed(),
+    );
   }
 
   @override

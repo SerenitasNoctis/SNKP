@@ -147,7 +147,7 @@ void main() {
   testWidgets('the table keeps the newest rows, sorts every connection and '
       'counts them all', (tester) async {
     final core = _MockCore();
-    when(() => core.getConnections()).thenAnswer(
+    when(() => core.getConnections(limit: 200)).thenAnswer(
       (_) async => [
         for (var index = 0; index < 150; index++)
           _connection(
@@ -157,6 +157,7 @@ void main() {
           ),
       ],
     );
+    when(() => core.getConnectionCount()).thenAnswer((_) async => 150);
     final connections = ProviderContainer(
       overrides: [
         profilesProvider.overrideWith(TestProfiles.new),
@@ -204,6 +205,61 @@ void main() {
     await tester.tap(find.text('Download'));
     await tester.pump();
     expect(find.text('host-0.test'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('shows the total count when the feed is limited', (
+    tester,
+  ) async {
+    final core = _MockCore();
+    when(() => core.getConnections(limit: 200)).thenAnswer(
+      (_) async => [
+        for (var index = 0; index < 200; index++)
+          _connection(index, network: 'tcp'),
+      ],
+    );
+    when(() => core.getConnectionCount()).thenAnswer((_) async => 250);
+    final connections = ProviderContainer(
+      overrides: [
+        profilesProvider.overrideWith(TestProfiles.new),
+        coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+        coreStatusProvider.overrideWithBuild((_, _) => CoreStatus.connected),
+      ],
+    );
+    addTearDown(connections.dispose);
+    globalState.container = connections;
+    const size = Size(1000, 700);
+    connections.read(viewSizeProvider.notifier).value = size;
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: connections,
+        child: const TestApp(
+          child: Scaffold(
+            body: SizedBox(
+              width: 960,
+              height: 600,
+              child: DashboardDensityScope(
+                density: DashboardDensity.standard,
+                scale: 1,
+                child: ConnectionsTableCard(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('250'), findsOneWidget);
+    expect(find.text('TCP 200'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 2));

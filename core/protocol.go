@@ -42,6 +42,7 @@ const (
 	getConnectionCountMethod       CoreMethod = "getConnectionCount"
 	closeConnectionsMethod         CoreMethod = "closeConnections"
 	resetConnectionsMethod         CoreMethod = "resetConnections"
+	resetNetworkMethod             CoreMethod = "resetNetwork"
 	clearDnsCacheMethod            CoreMethod = "clearDnsCache"
 	closeConnectionMethod          CoreMethod = "closeConnection"
 	getExternalProvidersMethod     CoreMethod = "getExternalProviders"
@@ -188,6 +189,10 @@ type ChangeProxyParams struct {
 type ChangeProxyResult struct {
 	Message string `json:"message"`
 	Changed bool   `json:"changed"`
+}
+
+type GetConnectionsParams struct {
+	Limit int `json:"limit"`
 }
 
 type RouteState struct {

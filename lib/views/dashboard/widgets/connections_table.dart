@@ -23,6 +23,9 @@ import 'current_outbound.dart';
 /// Enough to fill the tallest card several times over; the full feed is a
 /// tap away.
 const _maxFeedRows = 100;
+/// A head larger than the table shows keeps a column sort meaningful while the
+/// Core stops shipping the rest of a long snapshot.
+const _connectionsFetchLimit = _maxFeedRows * 2;
 const _midTableWidth = 620.0;
 const _wideTableWidth = 880.0;
 const _cellInset = 8.0;
@@ -120,13 +123,17 @@ mixin ConnectionsPolling<T extends ConsumerStatefulWidget>
     }
     try {
       if (pollsConnections) {
-        final next = [...await _core.getConnections()];
+        final next = [
+          ...await _core.getConnections(limit: _connectionsFetchLimit),
+        ];
+        if (!isCurrent()) return;
+        final count = await _core.getConnectionCount();
         if (!isCurrent()) return;
         next.sort((a, b) => b.start.compareTo(a.start));
         final tcp = next
             .where((item) => item.metadata.network.toLowerCase() == 'tcp')
             .length;
-        connectionCount.value = next.length;
+        connectionCount.value = count;
         updateWhenRouteSettled(
           () => setState(() {
             connections = next;

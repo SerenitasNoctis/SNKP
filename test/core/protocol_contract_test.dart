@@ -335,6 +335,16 @@ void main() {
     },
   );
 
+  test('getConnections sends a limit and omits it when unlimited', () async {
+    final handler = _RecordingCoreHandler();
+
+    await handler.getConnections(limit: 200);
+    expect(handler.calls[CoreMethod.getConnections], {'limit': 200});
+
+    await handler.getConnections();
+    expect(handler.calls[CoreMethod.getConnections], isNull);
+  });
+
   test('event contract accepts batches and legacy single events', () async {
     final fixture =
         json.decode(
