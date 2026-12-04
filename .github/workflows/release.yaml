@@ -141,6 +141,11 @@ jobs:
           sed -i 's/build_assets: true/build_assets: false/g' pubspec.yaml
           flutter pub get
           if [[ "${PRERELEASE}" == "true" ]]; then
+            # build --unreleased names the pending version after pubspec.yaml,
+            # and the checked-in version is already tagged; bump it here so the
+            # prerelease collects notes under the next version instead of failing
+            # on "already tagged".
+            perl -i -pe "s/^version: .*/version: ${VERSION}/" pubspec.yaml
             dart run tool/changelog.dart build --unreleased
             dart run tool/changelog.dart render release --out release-notes.md
           else
