@@ -34,6 +34,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
   final FocusNode _saveFocus = FocusNode(debugLabel: 'tv_access_save');
   final TvFocusMemory _rowMemory = TvFocusMemory();
   late final ScrollController _listController;
+  late AccessControlProps _orderMarks;
 
   var _initialized = false;
   var _installedAppsPermissionGranted = true;
@@ -44,6 +45,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
   void initState() {
     super.initState();
     _listController = sheetScrollController(context);
+    _orderMarks = ref.read(accessControlStateProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         unawaited(_loadPackages());
@@ -140,8 +142,45 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
     });
   }
 
-  void _update(AccessControlProps Function(AccessControlProps state) update) {
+  void _update(
+    AccessControlProps Function(AccessControlProps state) update, {
+    bool reRank = false,
+  }) {
     ref.read(accessControlStateProvider.notifier).update(update);
+    if (reRank) {
+      setState(() {
+        _orderMarks = ref.read(accessControlStateProvider);
+      });
+    }
+  }
+
+  int _rank(
+    String packageName,
+    AccessControlProps orderMarks,
+    ProcessRules processRules,
+  ) {
+    if (_manualState(packageName, orderMarks) != null) {
+      return 0;
+    }
+    if (processRules.targetFor(packageName) != null) {
+      return 1;
+    }
+    return 2;
+  }
+
+  List<Package> _ranked(
+    List<Package> packages,
+    AccessControlProps orderMarks,
+    ProcessRules processRules,
+  ) {
+    final byRank = <int, List<Package>>{};
+    for (final package in packages) {
+      final rank = _rank(package.packageName, orderMarks, processRules);
+      byRank.putIfAbsent(rank, () => []).add(package);
+    }
+    return [
+      for (final rank in const [0, 1, 2]) ...?byRank[rank],
+    ];
   }
 
   AccessControlProps _getRealAccessControlProps(
@@ -313,6 +352,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
   Future<void> _openFilterMenu(
     AccessControlProps accessControl,
     List<Package> viewPackages,
+    bool ignoreProfileProcessRules,
   ) async {
     final appLocalizations = context.appLocalizations;
     final viewNames = [for (final p in viewPackages) p.packageName];
@@ -350,7 +390,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
             final next = AccessSortType.values[
               (accessControl.sort.index + 1) % AccessSortType.values.length
             ];
-            _update((state) => state.copyWith(sort: next));
+            _update((state) => state.copyWith(sort: next), reRank: true);
           },
         ),
         TvMenuOption(
@@ -360,6 +400,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
           onSelected: () => _update(
             (state) =>
                 state.copyWith(isFilterSystemApp: !state.isFilterSystemApp),
+            reRank: true,
           ),
         ),
         TvMenuOption(
@@ -370,7 +411,29 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
             (state) => state.copyWith(
               isFilterNonInternetApp: !state.isFilterNonInternetApp,
             ),
+            reRank: true,
           ),
+        ),
+        if (accessControl.mode != AccessControlMode.acceptSelected)
+          TvMenuOption(
+            glyph: AppGlyphs.rules,
+            label: appLocalizations.ignoreProfileProcessRules,
+            selected: ignoreProfileProcessRules,
+            onSelected: () {
+              ref
+                  .read(vpnSettingProvider.notifier)
+                  .update(
+                    (state) => state.copyWith(
+                      ignoreProfileProcessRules:
+                          !state.ignoreProfileProcessRules,
+                    ),
+                  );
+            },
+          ),
+        TvMenuOption(
+          glyph: AppGlyphs.info,
+          label: appLocalizations.tip,
+          onSelected: () => unawaited(_showLegend()),
         ),
         TvMenuOption(
           glyph: AppGlyphs.reset,
@@ -379,7 +442,42 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
           onSelected: () {
             final saved = ref.read(vpnSettingProvider).accessControlProps;
             ref.read(accessControlStateProvider.notifier).value = saved;
+            setState(() {
+              _orderMarks = saved;
+            });
           },
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showLegend() async {
+    final appLocalizations = context.appLocalizations;
+    final accessControl = ref.read(accessControlStateProvider);
+    final ignored = ref.read(vpnSettingProvider).ignoreProfileProcessRules;
+    final whitelist = accessControl.mode == AccessControlMode.acceptSelected;
+    final message = [
+      appLocalizations.accessControlMarkHint,
+      if (whitelist)
+        appLocalizations.vpnExclusionsWhitelistMode
+      else if (ignored)
+        appLocalizations.ignoreProfileProcessRulesDesc
+      else
+        appLocalizations.vpnExclusionsProfileHint,
+      appLocalizations.vpnExclusionsLockdown,
+    ].join('\n\n');
+
+    await showTvDialog<void>(
+      context: context,
+      title: appLocalizations.tip,
+      message: message,
+      actions: [
+        TvDialogAction(
+          glyph: AppGlyphs.check,
+          label: appLocalizations.confirm,
+          filled: true,
+          autofocus: true,
+          onPressed: () => Navigator.of(context).pop(),
         ),
       ],
     );
@@ -509,6 +607,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
                   ? AccessControlMode.rejectSelected
                   : AccessControlMode.acceptSelected,
             ),
+            reRank: true,
           ),
         ),
       ],
@@ -518,6 +617,8 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
   Widget _buildBody(
     List<Package> packages,
     AccessControlProps accessControl,
+    ProcessRules processRules,
+    bool showProfile,
     bool needsInstalledAppsPermission,
     AppLocalizations appLocalizations,
   ) {
@@ -564,6 +665,8 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
                 packages[index].packageName,
                 accessControl,
               ),
+              profileTarget: processRules.targetFor(packages[index].packageName),
+              showProfile: showProfile,
               focusNode: _rowMemory.nodeFor(
                 packages[index].packageName,
                 debugLabel: 'tv_access_pkg_${packages[index].packageName}',
@@ -585,7 +688,17 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
     final metrics = TvMetrics.of(context);
     final packages = ref.watch(packagesProvider);
     final accessControl = ref.watch(accessControlStateProvider);
-    final viewPackages = packages
+    final ignoreProfileRules = ref.watch(
+      vpnSettingProvider.select((state) => state.ignoreProfileProcessRules),
+    );
+    final showProfile =
+        accessControl.mode != AccessControlMode.acceptSelected &&
+        !ignoreProfileRules;
+    final profileRules = ref.watch(profileProcessRulesProvider);
+    final processRules = showProfile
+        ? profileRules
+        : const ProcessRules.empty();
+    final sortedPackages = packages
         .getViewList(
           pinedList: const [],
           sortType: accessControl.sort,
@@ -593,6 +706,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
           isFilterSystemApp: accessControl.isFilterSystemApp,
         )
         .toList();
+    final viewPackages = _ranked(sortedPackages, _orderMarks, processRules);
     final needsInstalledAppsPermission =
         packages.isEmpty && !_installedAppsPermissionGranted;
     final savedNormalized = ref.watch(
@@ -645,7 +759,11 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
               size: metrics.headerHeight,
               semanticLabel: appLocalizations.options,
               scrollIntoView: false,
-              onPressed: () => _openPackageFilter(accessControl, viewPackages),
+              onPressed: () => _openPackageFilter(
+                accessControl,
+                viewPackages,
+                ignoreProfileRules,
+              ),
             ),
           ],
         ),
@@ -704,6 +822,8 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
                       child: _buildBody(
                         viewPackages,
                         accessControl,
+                        processRules,
+                        showProfile,
                         needsInstalledAppsPermission,
                         appLocalizations,
                       ),
@@ -721,8 +841,9 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
   void _openPackageFilter(
     AccessControlProps accessControl,
     List<Package> viewPackages,
+    bool ignoreProfileRules,
   ) {
-    unawaited(_openFilterMenu(accessControl, viewPackages));
+    unawaited(_openFilterMenu(accessControl, viewPackages, ignoreProfileRules));
   }
 }
 
@@ -730,6 +851,8 @@ class _AccessPackageRow extends StatelessWidget {
   const _AccessPackageRow({
     required this.package,
     required this.manualState,
+    required this.profileTarget,
+    required this.showProfile,
     required this.focusNode,
     required this.onPressed,
     required this.onLongPress,
@@ -737,6 +860,8 @@ class _AccessPackageRow extends StatelessWidget {
 
   final Package package;
   final bool? manualState;
+  final String? profileTarget;
+  final bool showProfile;
   final FocusNode focusNode;
   final VoidCallback onPressed;
   final VoidCallback onLongPress;
@@ -745,24 +870,11 @@ class _AccessPackageRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final tokens = TvThemeTokens.of(context);
-    final colorScheme = tokens.colorScheme;
-    final (badgeLabel, badgeBg, badgeFg) = switch (manualState) {
-      true => (
-        appLocalizations.enabled,
-        colorScheme.primary.withValues(alpha: 0.16),
-        colorScheme.primary,
-      ),
-      false => (
-        appLocalizations.disabled,
-        colorScheme.errorContainer.withValues(alpha: 0.8),
-        colorScheme.onErrorContainer,
-      ),
-      null => (
-        '—',
-        tokens.insetBackground,
-        colorScheme.onSurfaceVariant,
-      ),
-    };
+    final profileLabel = profileTarget == null
+        ? null
+        : (profileTarget == RuleTarget.DIRECT.value
+              ? RuleTarget.DIRECT.value
+              : appLocalizations.accessControlTargetProxy);
 
     return TvListRow(
       compact: true,
@@ -787,11 +899,43 @@ class _AccessPackageRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 12,
         children: [
-          TvStatusBadge(
-            label: badgeLabel,
-            color: badgeBg,
-            foregroundColor: badgeFg,
-          ),
+          if (showProfile && profileLabel != null)
+            ExcludeFocus(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  key: ValueKey('tv_access_profile_mark_${package.packageName}'),
+                  decoration: ShapeDecoration(
+                    color: tokens.insetBackground,
+                    shape: AppShape.full.copyWith(
+                      side: BorderSide(color: tokens.cardBorder, width: 1),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 6,
+                      children: [
+                        GlyphIcon(
+                          AppGlyphs.rules,
+                          size: 14,
+                          color: tokens.colorScheme.onSurfaceVariant,
+                        ),
+                        Text(
+                          profileLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TvTypography.caption(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ExcludeFocus(
             child: IgnorePointer(
               child: CommonCheckBox(
