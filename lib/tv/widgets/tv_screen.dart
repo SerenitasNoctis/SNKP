@@ -11,11 +11,13 @@ class TvScaffold extends StatelessWidget {
     required this.child,
     this.title,
     this.canPop = true,
+    this.actions,
   });
 
   final Widget child;
   final String? title;
   final bool canPop;
+  final Widget? actions;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +34,7 @@ class TvScaffold extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (title != null) ...[
-                    _TvHeader(title: title, canPop: canPop),
+                    _TvHeader(title: title, canPop: canPop, actions: actions),
                     const SizedBox(height: tvGap),
                   ],
                   Expanded(child: child),
@@ -47,10 +49,15 @@ class TvScaffold extends StatelessWidget {
 }
 
 class _TvHeader extends StatelessWidget {
-  const _TvHeader({required this.title, required this.canPop});
+  const _TvHeader({
+    required this.title,
+    required this.canPop,
+    this.actions,
+  });
 
   final String title;
   final bool canPop;
+  final Widget? actions;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +83,10 @@ class _TvHeader extends StatelessWidget {
             style: AppTextStyle.pageTitle.of(context, emphasized: true),
           ),
         ),
+        if (actions != null) ...[
+          const SizedBox(width: tvGap),
+          actions!,
+        ],
       ],
     );
   }

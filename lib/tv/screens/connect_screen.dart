@@ -71,9 +71,9 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
 
   void _push(Widget screen) {
     unawaited(
-      Navigator.of(context).push<void>(
-        CommonRoute<void>(builder: (_) => screen),
-      ),
+      Navigator.of(
+        context,
+      ).push<void>(CommonRoute<void>(builder: (_) => screen)),
     );
   }
 
@@ -136,8 +136,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     final buttonLabel = switch (status) {
       _TvVpnStatus.disconnected => appLocalizations.turnOn,
       _TvVpnStatus.connecting => appLocalizations.connecting,
-      _TvVpnStatus.connected || _TvVpnStatus.error =>
-        appLocalizations.turnOff,
+      _TvVpnStatus.connected || _TvVpnStatus.error => appLocalizations.turnOff,
     };
     final labelStyle = AppTextStyle.subheadline
         .of(context)
@@ -150,128 +149,143 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
       child: TvScaffold(
         child: TvFocusScope(
           focusNode: _connectFocus,
-          child: Column(
-            children: [
-              const Spacer(),
-              Column(
-                children: [
-                  statusIcon,
-                  const SizedBox(height: 16),
-                  Text(
-                    statusLabel,
-                    style: AppTextStyle.display
-                        .of(context, emphasized: true)
-                        .copyWith(
-                          color: status == _TvVpnStatus.error
-                              ? colorScheme.error
-                              : colorScheme.onSurface,
-                        ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 32),
-              Center(
-                child: TvButton(
-                  glyph: AppGlyphs.bolt,
-                  label: buttonLabel,
-                  circular: true,
-                  filled: status == _TvVpnStatus.disconnected,
-                  loading: status == _TvVpnStatus.connecting,
-                  focusNode: _connectFocus,
-                  onPressed: () {
-                    if (status == _TvVpnStatus.connecting) {
-                      return;
-                    }
-                    ref.read(commonActionProvider.notifier).toggleRunning();
-                  },
-                ),
-              ),
-              const SizedBox(height: tvSectionGap),
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
                   child: Column(
                     children: [
-                      TvListRow(
-                        glyph: AppGlyphs.profiles,
-                        title: appLocalizations.profile,
-                        titleStyle: labelStyle,
-                        value: profile?.realLabel ?? '—',
-                        onPressed: () => _push(const ProfilesScreen()),
+                      const Spacer(),
+                      Column(
+                        children: [
+                          statusIcon,
+                          const SizedBox(height: 16),
+                          Text(
+                            statusLabel,
+                            style: AppTextStyle.display
+                                .of(context, emphasized: true)
+                                .copyWith(
+                                  color: status == _TvVpnStatus.error
+                                      ? colorScheme.error
+                                      : colorScheme.onSurface,
+                                ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 12),
-                      TvListRow(
-                        glyph: AppGlyphs.proxies,
-                        title: appLocalizations.server,
-                        titleStyle: labelStyle,
-                        value: selectedName.isEmpty ? '—' : selectedName,
-                        preferred: group?.isPinned ?? false,
-                        onPressed: () => _push(const ServersScreen()),
+                      const SizedBox(height: 32),
+                      Center(
+                        child: TvButton(
+                          glyph: AppGlyphs.bolt,
+                          label: buttonLabel,
+                          circular: true,
+                          filled: status == _TvVpnStatus.disconnected,
+                          loading: status == _TvVpnStatus.connecting,
+                          focusNode: _connectFocus,
+                          onPressed: () {
+                            if (status == _TvVpnStatus.connecting) {
+                              return;
+                            }
+                            ref
+                                .read(commonActionProvider.notifier)
+                                .toggleRunning();
+                          },
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                      TvListRow(
-                        glyph: AppGlyphs.rules,
-                        title: appLocalizations.mode,
-                        titleStyle: labelStyle,
-                        value: mode.label,
-                        onPressed: () => _push(const SettingsScreen()),
+                      const SizedBox(height: tvSectionGap),
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 720),
+                          child: Column(
+                            children: [
+                              TvListRow(
+                                glyph: AppGlyphs.profiles,
+                                title: appLocalizations.profile,
+                                titleStyle: labelStyle,
+                                value: profile?.realLabel ?? '—',
+                                onPressed: () => _push(const ProfilesScreen()),
+                              ),
+                              const SizedBox(height: 12),
+                              TvListRow(
+                                glyph: AppGlyphs.proxies,
+                                title: appLocalizations.server,
+                                titleStyle: labelStyle,
+                                value: selectedName.isEmpty
+                                    ? '—'
+                                    : selectedName,
+                                preferred: group?.isPinned ?? false,
+                                onPressed: () => _push(const ServersScreen()),
+                              ),
+                              const SizedBox(height: 12),
+                              TvListRow(
+                                glyph: AppGlyphs.rules,
+                                title: appLocalizations.mode,
+                                titleStyle: labelStyle,
+                                value: mode.label,
+                                onPressed: () => _push(const SettingsScreen()),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
+                      const Spacer(),
+                      Center(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: tvGap,
+                          children: [
+                            TvButton(
+                              glyph: AppGlyphs.profiles,
+                              label: appLocalizations.profiles,
+                              onPressed: () => _push(const ProfilesScreen()),
+                            ),
+                            TvButton(
+                              glyph: AppGlyphs.settings,
+                              label: appLocalizations.settings,
+                              onPressed: () => _push(const SettingsScreen()),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (status == _TvVpnStatus.error) ...[
+                        const SizedBox(height: tvGap),
+                        Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 16,
+                            ),
+                            decoration: ShapeDecoration(
+                              color: colorScheme.errorContainer,
+                              shape: AppShape.md,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                GlyphIcon(
+                                  AppGlyphs.error,
+                                  size: 20,
+                                  color: colorScheme.onErrorContainer,
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  appLocalizations.error,
+                                  style: AppTextStyle.subheadline
+                                      .of(context)
+                                      .copyWith(
+                                        color: colorScheme.onErrorContainer,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ),
-              const Spacer(),
-              Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: tvGap,
-                  children: [
-                    TvButton(
-                      glyph: AppGlyphs.profiles,
-                      label: appLocalizations.profiles,
-                      onPressed: () => _push(const ProfilesScreen()),
-                    ),
-                    TvButton(
-                      glyph: AppGlyphs.settings,
-                      label: appLocalizations.settings,
-                      onPressed: () => _push(const SettingsScreen()),
-                    ),
-                  ],
-                ),
-              ),
-              if (status == _TvVpnStatus.error) ...[
-                const SizedBox(height: tvGap),
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 16,
-                    ),
-                    decoration: ShapeDecoration(
-                      color: colorScheme.errorContainer,
-                      shape: AppShape.md,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        GlyphIcon(
-                          AppGlyphs.error,
-                          size: 20,
-                          color: colorScheme.onErrorContainer,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          appLocalizations.error,
-                          style: AppTextStyle.subheadline.of(context).copyWith(
-                            color: colorScheme.onErrorContainer,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),
