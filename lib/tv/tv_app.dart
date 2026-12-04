@@ -16,6 +16,9 @@ class TvApp extends ConsumerWidget {
     final locale = ref.watch(
       appSettingProvider.select((state) => state.locale),
     );
+    final themeMode = ref.watch(
+      themeSettingProvider.select((state) => state.themeMode),
+    );
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       navigatorKey: globalState.navigatorKey,
@@ -32,8 +35,8 @@ class TvApp extends ConsumerWidget {
       title: appDisplayName,
       locale: getLocaleForString(locale),
       supportedLocales: AppLocalizations.delegate.supportedLocales,
-      themeMode: ThemeMode.dark,
-      theme: watchAppTheme(ref, Brightness.dark),
+      themeMode: themeMode,
+      theme: watchAppTheme(ref, Brightness.light),
       darkTheme: watchAppTheme(ref, Brightness.dark),
       themeAnimationStyle: AnimationStyle.noAnimation,
       home: const ConnectScreen(),
