@@ -37,6 +37,10 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   static const _toggleHoldDuration = Duration(milliseconds: 500);
 
   final FocusNode _connectFocus = FocusNode(debugLabel: 'tv_connect');
+  final FocusNode _settingsTopFocus = FocusNode(debugLabel: 'tv_home_settings');
+  final FocusNode _settingsBottomFocus = FocusNode(
+    debugLabel: 'tv_home_bottom_settings',
+  );
   Timer? _startErrorTimer;
   Timer? _toggleLockTimer;
   var _showStartError = false;
@@ -65,6 +69,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     _startErrorTimer?.cancel();
     _toggleLockTimer?.cancel();
     _connectFocus.dispose();
+    _settingsTopFocus.dispose();
+    _settingsBottomFocus.dispose();
     super.dispose();
   }
 
@@ -135,7 +141,6 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
     final isStart = ref.watch(isStartProvider);
     final coreStatus = ref.watch(coreStatusProvider);
     final suspended = isStart && ref.watch(suspendProvider);
-    final runTime = ref.watch(runTimeProvider);
     final profile = ref.watch(currentProfileProvider);
     final groups = ref.watch(groupsProvider);
     final selectedMap = ref.watch(selectedMapProvider);
@@ -236,7 +241,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     buttonColor: buttonColor,
                     buttonForeground: buttonForeground,
                     ringColor: ringColor,
-                    runTime: isStart ? runTime : null,
+                    isStart: isStart,
                     hasProfile: hasProfile,
                     tunEnabled: tunEnabled,
                     focusNode: _connectFocus,
@@ -250,6 +255,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     groupName: group?.name,
                     preferred: group?.isPinned ?? false,
                     mode: mode,
+                    settingsFocusNode: _settingsBottomFocus,
                     onOpenProfiles: () => _push(const ProfilesScreen()),
                     onOpenServers: () => _push(const ServersScreen()),
                     onChangeMode: _changeMode,
@@ -258,35 +264,45 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                     onOpenSettings: () => _push(const SettingsScreen()),
                   );
 
-                  final content = Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _TvHomeTopBar(
-                        mode: mode,
-                        tunEnabled: tunEnabled,
-                        isStart: isStart,
-                        statusLabel: statusLabel,
-                        statusAccent: statusAccent,
-                        onOpenSettings: () => _push(const SettingsScreen()),
-                      ),
-                      SizedBox(height: metrics.gap),
-                      if (wide)
-                        Expanded(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(flex: 5, child: hero),
-                              SizedBox(width: metrics.gap),
-                              Expanded(flex: 7, child: quickControls),
-                            ],
-                          ),
-                        )
-                      else ...[
-                        hero,
+                  final topBar = _TvHomeTopBar(
+                    mode: mode,
+                    tunEnabled: tunEnabled,
+                    isStart: isStart,
+                    statusLabel: statusLabel,
+                    statusAccent: statusAccent,
+                    settingsFocusNode: _settingsTopFocus,
+                    onOpenSettings: () => _push(const SettingsScreen()),
+                  );
+
+                  final content = FocusTraversalGroup(
+                    policy: _ConnectTraversalPolicy(
+                      connectNode: _connectFocus,
+                      topSettingsNode: _settingsTopFocus,
+                      bottomSettingsNode: _settingsBottomFocus,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        topBar,
                         SizedBox(height: metrics.gap),
-                        quickControls,
+                        if (wide)
+                          Expanded(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(flex: 5, child: hero),
+                                SizedBox(width: metrics.gap),
+                                Expanded(flex: 7, child: quickControls),
+                              ],
+                            ),
+                          )
+                        else ...[
+                          hero,
+                          SizedBox(height: metrics.gap),
+                          quickControls,
+                        ],
                       ],
-                    ],
+                    ),
                   );
 
                   return wide
@@ -309,6 +325,7 @@ class _TvHomeTopBar extends StatelessWidget {
     required this.isStart,
     required this.statusLabel,
     required this.statusAccent,
+    required this.settingsFocusNode,
     required this.onOpenSettings,
   });
 
@@ -317,6 +334,7 @@ class _TvHomeTopBar extends StatelessWidget {
   final bool isStart;
   final String statusLabel;
   final Color statusAccent;
+  final FocusNode settingsFocusNode;
   final VoidCallback onOpenSettings;
 
   @override
@@ -373,11 +391,13 @@ class _TvHomeTopBar extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         TvButton(
+          focusNode: settingsFocusNode,
           glyph: AppGlyphs.settings,
           label: metrics.isCompact ? null : appLocalizations.settings,
           circular: metrics.isCompact,
           size: metrics.headerHeight,
           semanticLabel: appLocalizations.settings,
+          scrollIntoView: false,
           onPressed: onOpenSettings,
         ),
       ],
@@ -395,7 +415,7 @@ class _HeroPowerCard extends StatelessWidget {
     required this.buttonColor,
     required this.buttonForeground,
     required this.ringColor,
-    required this.runTime,
+    required this.isStart,
     required this.hasProfile,
     required this.tunEnabled,
     required this.focusNode,
@@ -410,7 +430,7 @@ class _HeroPowerCard extends StatelessWidget {
   final Color buttonColor;
   final Color buttonForeground;
   final Color ringColor;
-  final int? runTime;
+  final bool isStart;
   final bool hasProfile;
   final bool tunEnabled;
   final FocusNode focusNode;
@@ -418,7 +438,6 @@ class _HeroPowerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
     final metrics = TvMetrics.of(context);
     final buttonSize = metrics.vpnButtonSize;
     final icon = switch (status) {
@@ -472,23 +491,53 @@ class _HeroPowerCard extends StatelessWidget {
                 ).copyWith(color: statusAccent),
               ),
               const SizedBox(height: 6),
-              Text(
-                runTime != null
-                    ? '${appLocalizations.runTime}: ${getTimeText(runTime)}'
-                    : (hasProfile
-                          ? (tunEnabled ? 'TUN' : appLocalizations.disconnected)
-                          : appLocalizations.nullProfileDesc),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TvTypography.rowSubtitle(context),
+              RepaintBoundary(
+                child: _RunTimeSubtitle(
+                  isStart: isStart,
+                  hasProfile: hasProfile,
+                  tunEnabled: tunEnabled,
+                ),
               ),
               SizedBox(height: metrics.gap * 0.75),
-              const _TrafficSummaryStrip(),
+              const RepaintBoundary(child: _TrafficSummaryStrip()),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _RunTimeSubtitle extends ConsumerWidget {
+  const _RunTimeSubtitle({
+    required this.isStart,
+    required this.hasProfile,
+    required this.tunEnabled,
+  });
+
+  final bool isStart;
+  final bool hasProfile;
+  final bool tunEnabled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final runTimeSeconds = isStart
+        ? ref.watch(
+            runTimeProvider.select((ms) => ms == null ? null : ms ~/ 1000),
+          )
+        : null;
+    final text = runTimeSeconds != null
+        ? '${appLocalizations.runTime}: ${getTimeText(runTimeSeconds * 1000)}'
+        : (hasProfile
+              ? (tunEnabled ? 'TUN' : appLocalizations.disconnected)
+              : appLocalizations.nullProfileDesc);
+    return Text(
+      text,
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TvTypography.rowSubtitle(context),
     );
   }
 }
@@ -500,9 +549,12 @@ class _TrafficSummaryStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = TvThemeTokens.of(context);
     final appLocalizations = context.appLocalizations;
-    final traffics = ref.watch(trafficsProvider);
+    final latest = ref.watch(
+      trafficsProvider.select(
+        (state) => state.list.safeLast(const Traffic()),
+      ),
+    );
     final total = ref.watch(totalTrafficProvider);
-    final latest = traffics.list.safeLast(const Traffic());
     final down = latest.down.traffic;
     final up = latest.up.traffic;
 
@@ -609,6 +661,7 @@ class _QuickControlsColumn extends StatelessWidget {
     required this.groupName,
     required this.preferred,
     required this.mode,
+    required this.settingsFocusNode,
     required this.onOpenProfiles,
     required this.onOpenServers,
     required this.onChangeMode,
@@ -623,6 +676,7 @@ class _QuickControlsColumn extends StatelessWidget {
   final String? groupName;
   final bool preferred;
   final Mode mode;
+  final FocusNode settingsFocusNode;
   final VoidCallback onOpenProfiles;
   final VoidCallback onOpenServers;
   final ValueChanged<Mode> onChangeMode;
@@ -722,6 +776,7 @@ class _QuickControlsColumn extends StatelessWidget {
           ),
           SizedBox(height: metrics.gap * 0.5),
           TvButton(
+            focusNode: settingsFocusNode,
             glyph: AppGlyphs.settings,
             label: appLocalizations.settings,
             onPressed: onOpenSettings,
@@ -729,6 +784,50 @@ class _QuickControlsColumn extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _ConnectTraversalPolicy extends ReadingOrderTraversalPolicy {
+  _ConnectTraversalPolicy({
+    required this.connectNode,
+    required this.topSettingsNode,
+    required this.bottomSettingsNode,
+  });
+
+  final FocusNode connectNode;
+  final FocusNode topSettingsNode;
+  final FocusNode bottomSettingsNode;
+
+  @override
+  bool inDirection(FocusNode currentNode, TraversalDirection direction) {
+    final isTopSettings =
+        currentNode == topSettingsNode ||
+        currentNode.ancestors.contains(topSettingsNode);
+    final isBottomSettings =
+        currentNode == bottomSettingsNode ||
+        currentNode.ancestors.contains(bottomSettingsNode);
+    final isConnect =
+        currentNode == connectNode ||
+        currentNode.ancestors.contains(connectNode);
+
+    if (direction == TraversalDirection.down &&
+        (isTopSettings || isBottomSettings) &&
+        connectNode.canRequestFocus) {
+      requestFocusCallback(connectNode);
+      return true;
+    }
+    if (direction == TraversalDirection.up &&
+        isConnect &&
+        topSettingsNode.canRequestFocus) {
+      requestFocusCallback(topSettingsNode);
+      return true;
+    }
+    if (direction == TraversalDirection.right &&
+        isTopSettings &&
+        connectNode.canRequestFocus) {
+      return false;
+    }
+    return super.inDirection(currentNode, direction);
   }
 }
 
