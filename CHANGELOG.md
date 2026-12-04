@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.3 (2026-12-04)
+
+**Bug Fixes**
+
+- Point the core and repository links at the fork (0df89d3)
+
 ## v1.1.1 (2026-12-04)
 
 **Bug Fixes**
