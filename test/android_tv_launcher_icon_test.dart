@@ -17,7 +17,7 @@ void main() {
 
     for (final MapEntry(key: density, value: size) in expectedSizes.entries) {
       final file = File(
-        'android/app/src/main/res/mipmap-$density/ic_launcher.webp',
+        'android/app/src/main/res/mipmap-$density/ic_launcher.png',
       );
       expect(file.existsSync(), isTrue, reason: 'missing ${file.path}');
 
