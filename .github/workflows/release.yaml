@@ -326,6 +326,7 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -348,7 +349,11 @@ jobs:
             echo '### Changes'
             echo
             cat release-notes.md
+            # A prerelease tag is vX.Y.Z-pre.N, so the download URLs must carry
+            # the real tag: replacing plain VERSION first would send them to a
+            # tag that does not exist and GitHub would show a 404 page.
             sed \
+              -e "s|vVERSION|${TAG}|g" \
               -e "s|VERSION|${VERSION}|g" \
               -e "s|chen08209/FlClash|${GITHUB_REPOSITORY}|g" \
               .github/release_template.md
