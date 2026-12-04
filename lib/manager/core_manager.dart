@@ -134,12 +134,8 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   void onLog(Log log) {
-    final visible = ref.read(appVisibleProvider);
-    // Hidden, only the counters matter unless the log panel was turned on.
-    if (visible || ref.read(appSettingProvider).openLogs) {
-      ref.read(logsProvider.notifier).add(log);
-    }
-    if (visible && log.logLevel == LogLevel.error) {
+    ref.read(logsProvider.notifier).add(log);
+    if (ref.read(appVisibleProvider) && log.logLevel == LogLevel.error) {
       throttler.call(
         FunctionTag.coreErrorNotifier,
         () => dialogs.showNotifier(log.payload, level: MessageLevel.error),
@@ -178,25 +174,19 @@ class _CoreContainerState extends ConsumerState<CoreManager>
 
   @override
   void onRequest(TrackerInfo trackerInfo) {
-    if (ref.read(appVisibleProvider)) {
-      ref.read(requestsProvider.notifier).addRequest(trackerInfo);
-    }
+    ref.read(requestsProvider.notifier).addRequest(trackerInfo);
     super.onRequest(trackerInfo);
   }
 
   @override
   void onRequestTraffic(Map<String, RequestTraffic> traffic) {
-    if (ref.read(appVisibleProvider)) {
-      ref.read(requestsProvider.notifier).updateTraffic(traffic);
-    }
+    ref.read(requestsProvider.notifier).updateTraffic(traffic);
     super.onRequestTraffic(traffic);
   }
 
   @override
   void onDns(DnsQuery dnsQuery) {
-    if (ref.read(appVisibleProvider)) {
-      ref.read(dnsQueriesProvider.notifier).addQuery(dnsQuery);
-    }
+    ref.read(dnsQueriesProvider.notifier).addQuery(dnsQuery);
     super.onDns(dnsQuery);
   }
 
