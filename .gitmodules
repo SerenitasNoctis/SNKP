@@ -1,4 +1,4 @@
 [submodule "core/Clash.Meta"]
 	path = core/Clash.Meta
-	url = https://github.com/FokySN1K/mihomo.git
+	url = https://github.com/SerenitasNoctis/mihomo.git
 	branch = flclash-core
