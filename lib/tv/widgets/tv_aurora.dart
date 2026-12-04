@@ -77,6 +77,12 @@ class _AuroraPainter extends CustomPainter {
   ) {
     final left = start * size.width;
     final right = (start + width) * size.width;
+    final rect = Rect.fromLTRB(
+      math.min(left, right) - width * size.width * 0.4,
+      0,
+      math.max(left, right) + width * size.width * 0.4,
+      size.height,
+    );
     final path = Path()
       ..moveTo(left, 0)
       ..cubicTo(
@@ -91,8 +97,12 @@ class _AuroraPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = width * size.width * 0.75
       ..strokeCap = StrokeCap.round
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18)
-      ..color = color.withValues(alpha: opacity);
+      ..shader = RadialGradient(
+        colors: [
+          color.withValues(alpha: opacity),
+          color.withValues(alpha: 0),
+        ],
+      ).createShader(rect);
     canvas.drawPath(path, glow);
   }
 

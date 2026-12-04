@@ -106,15 +106,8 @@ class _TvModalDialogState extends State<_TvModalDialog> {
             decoration: ShapeDecoration(
               color: tokens.floatingBackground,
               shape: AppShape.xxl.copyWith(
-                side: BorderSide(color: tokens.dividerColor, width: 1),
+                side: BorderSide(color: tokens.dividerColor, width: 1.5),
               ),
-              shadows: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: tokens.isDark ? 0.55 : 0.22),
-                  blurRadius: 32,
-                  spreadRadius: 4,
-                ),
-              ],
             ),
             child: SurfaceScope(
               level: SurfaceLevel.floatingOf(colorScheme),
@@ -286,15 +279,8 @@ class _TvMenuDialogState extends State<_TvMenuDialog> {
             decoration: ShapeDecoration(
               color: tokens.floatingBackground,
               shape: AppShape.xxl.copyWith(
-                side: BorderSide(color: tokens.dividerColor, width: 1),
+                side: BorderSide(color: tokens.dividerColor, width: 1.5),
               ),
-              shadows: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: tokens.isDark ? 0.55 : 0.22),
-                  blurRadius: 32,
-                  spreadRadius: 4,
-                ),
-              ],
             ),
             child: SurfaceScope(
               level: SurfaceLevel.floatingOf(tokens.colorScheme),
