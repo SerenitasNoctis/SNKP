@@ -37,7 +37,7 @@ function structuredData(t, page) {
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'FlClash',
+    name: 'SNKP',
     url: siteUrl + page.path,
     description: t.pageDescription,
     inLanguage: page.locale,

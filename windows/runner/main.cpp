@@ -19,7 +19,7 @@ constexpr char kClearStaleProxyArgument[] = "--clear-stale-proxy";
 
 // The window, its taskbar button, and the shortcuts the installer writes share
 // this identity, so a pinned or grouped icon never falls back to a blank one.
-constexpr wchar_t kAppUserModelId[] = L"SNKP.FlClash";
+constexpr wchar_t kAppUserModelId[] = L"SNKP.SNKP";
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
