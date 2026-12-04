@@ -340,7 +340,11 @@ class ProfilesAction extends _$ProfilesAction {
             : () async => profiles.put(
                 await profile.saveFile(
                   utf8.encode(content),
-                  validate: (path, key) => _core.validateProfile(path, key),
+                  // A file provider starts empty and is filled in the editor,
+                  // so its stub is saved before it has anything to route.
+                  validate: content.isEmpty
+                      ? (path, key) => _core.validateProfile(path, key, true)
+                      : (path, key) => _core.validateProfile(path, key),
                 ),
               ),
       ));

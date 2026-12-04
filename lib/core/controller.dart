@@ -100,9 +100,13 @@ class CoreController {
 
   /// An age-encrypted config is rewritten in place into its plaintext, and a
   /// share-link list into a config of its proxies.
+  ///
+  /// [allowEmpty] skips the empty-content rejection so a caller can keep a
+  /// stub it fills in later (a file profile imported with no content yet).
   Future<String> validateProfile(
     String path, [
     String ageSecretKey = '',
+    bool allowEmpty = false,
   ]) async {
     final file = File(path);
     if (await file.isAgeEncrypted) {
@@ -115,7 +119,7 @@ class CoreController {
     }
     final message = await validateConfig(path);
     if (message.isEmpty) {
-      return _validateProfileContent(path);
+      return allowEmpty ? '' : _validateProfileContent(path);
     }
     final List<Map<String, dynamic>> proxies;
     try {
@@ -131,7 +135,7 @@ class CoreController {
     if (convertedMessage.isNotEmpty) {
       return convertedMessage;
     }
-    return _validateProfileContent(path);
+    return allowEmpty ? '' : _validateProfileContent(path);
   }
 
   /// A valid config may still hold nothing to route through: an empty profile
