@@ -2,6 +2,8 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'proxy_method_channel.dart';
 
+typedef ProxyNotices = ({bool staleProxyCleared, bool foreignProxySaved});
+
 abstract class ProxyPlatform extends PlatformInterface {
   ProxyPlatform() : super(token: _token);
 
@@ -22,5 +24,9 @@ abstract class ProxyPlatform extends PlatformInterface {
 
   Future<bool> stopProxy() {
     throw UnimplementedError('stopProxy() has not been implemented.');
+  }
+
+  Future<ProxyNotices> takeNotices() async {
+    return (staleProxyCleared: false, foreignProxySaved: false);
   }
 }

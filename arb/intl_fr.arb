@@ -131,6 +131,7 @@
   "show": "Afficher",
   "exit": "Quitter",
   "systemProxy": "Proxy système",
+  "systemProxyWinInetDesc": "The system proxy covers apps that use WinINET; enable TUN to capture every app.",
   "safeMode": "Mode sans échec",
   "safeModeAppTitle": "{appName} (mode sans échec)",
   "project": "Projet",

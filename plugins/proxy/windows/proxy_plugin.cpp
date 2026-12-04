@@ -17,6 +17,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #pragma comment(lib, "wininet")
@@ -35,6 +36,27 @@ namespace
 constexpr int kMinProxyPort = 1;
 constexpr int kMaxProxyPort = 65535;
 constexpr wchar_t kProxyServerPrefix[] = L"127.0.0.1:";
+
+struct ConnectionProxySettings
+{
+  DWORD flags = PROXY_TYPE_DIRECT;
+  std::wstring server;
+  std::wstring bypass;
+  std::wstring autoconfig_url;
+};
+
+using SavedProxySettings = std::map<std::wstring, ConnectionProxySettings>;
+
+// WinINet keeps the previous settings nowhere this process can reach, so the
+// snapshot that lets stopProxy undo our change lives in memory only.
+SavedProxySettings& SavedProxies()
+{
+  static SavedProxySettings saved;
+  return saved;
+}
+
+bool stale_proxy_cleared = false;
+bool foreign_proxy_saved = false;
 
 std::wstring Utf8ToWide(const std::string& value)
 {
@@ -126,12 +148,147 @@ bool ForEachConnection(const std::function<bool(LPTSTR)>& visit)
   return success;
 }
 
-bool ApplyOptionsToConnections(INTERNET_PER_CONN_OPTION_LIST& list)
+void FreeQueriedValue(INTERNET_PER_CONN_OPTION& option)
 {
-  return ForEachConnection([&list](LPTSTR connection)
+  if (option.Value.pszValue != nullptr)
   {
-    return SetOptionsForConnection(list, connection);
+    GlobalFree(option.Value.pszValue);
+    option.Value.pszValue = nullptr;
+  }
+}
+
+bool QueryConnectionProxy(
+    LPTSTR connection,
+    ConnectionProxySettings& settings)
+{
+  std::vector<INTERNET_PER_CONN_OPTION> options(4);
+  options[0].dwOption = INTERNET_PER_CONN_FLAGS;
+  options[1].dwOption = INTERNET_PER_CONN_PROXY_SERVER;
+  options[2].dwOption = INTERNET_PER_CONN_PROXY_BYPASS;
+  options[3].dwOption = INTERNET_PER_CONN_AUTOCONFIG_URL;
+
+  INTERNET_PER_CONN_OPTION_LIST list = {};
+  list.dwSize = sizeof(list);
+  list.pszConnection = connection;
+  list.dwOptionCount = static_cast<DWORD>(options.size());
+  list.pOptions = options.data();
+
+  DWORD size = sizeof(list);
+  const bool queried = InternetQueryOption(
+      nullptr, INTERNET_OPTION_PER_CONNECTION_OPTION, &list, &size) != FALSE;
+  if (queried)
+  {
+    settings.flags = options[0].Value.dwValue;
+    if (options[1].Value.pszValue != nullptr)
+    {
+      settings.server = options[1].Value.pszValue;
+    }
+    if (options[2].Value.pszValue != nullptr)
+    {
+      settings.bypass = options[2].Value.pszValue;
+    }
+    if (options[3].Value.pszValue != nullptr)
+    {
+      settings.autoconfig_url = options[3].Value.pszValue;
+    }
+  }
+  for (size_t i = 1; i < options.size(); i++)
+  {
+    FreeQueriedValue(options[i]);
+  }
+  return queried;
+}
+
+void AddStringOption(
+    std::vector<INTERNET_PER_CONN_OPTION>& options,
+    DWORD name,
+    const std::wstring& value,
+    bool includeWhenEmpty)
+{
+  if (value.empty() && !includeWhenEmpty)
+  {
+    return;
+  }
+  INTERNET_PER_CONN_OPTION option = {};
+  option.dwOption = name;
+  option.Value.pszValue = const_cast<wchar_t*>(value.c_str());
+  options.push_back(option);
+}
+
+bool RestoreConnectionProxy(
+    const std::wstring& connection,
+    const ConnectionProxySettings& settings)
+{
+  std::vector<INTERNET_PER_CONN_OPTION> options;
+  options.reserve(4);
+
+  INTERNET_PER_CONN_OPTION flags = {};
+  flags.dwOption = INTERNET_PER_CONN_FLAGS;
+  flags.Value.dwValue = settings.flags;
+  options.push_back(flags);
+
+  const bool usesProxy = (settings.flags & PROXY_TYPE_PROXY) != 0;
+  AddStringOption(
+      options, INTERNET_PER_CONN_PROXY_SERVER, settings.server, usesProxy);
+  AddStringOption(
+      options, INTERNET_PER_CONN_PROXY_BYPASS, settings.bypass, usesProxy);
+  AddStringOption(
+      options, INTERNET_PER_CONN_AUTOCONFIG_URL, settings.autoconfig_url,
+      (settings.flags & PROXY_TYPE_AUTO_PROXY_URL) != 0);
+
+  INTERNET_PER_CONN_OPTION_LIST list = {};
+  list.dwSize = sizeof(list);
+  list.dwOptionCount = static_cast<DWORD>(options.size());
+  list.pOptions = options.data();
+
+  return SetOptionsForConnection(
+      list,
+      connection.empty() ? nullptr
+                         : const_cast<wchar_t*>(connection.c_str()));
+}
+
+bool HasForeignProxy(const ConnectionProxySettings& settings, int port)
+{
+  if ((settings.flags &
+       (PROXY_TYPE_AUTO_PROXY_URL | PROXY_TYPE_AUTO_DETECT)) != 0)
+  {
+    return true;
+  }
+  return (settings.flags & PROXY_TYPE_PROXY) != 0 &&
+         settings.server != kProxyServerPrefix + std::to_wstring(port);
+}
+
+bool ApplyProxyOptions(INTERNET_PER_CONN_OPTION_LIST& list, int port)
+{
+  auto& saved = SavedProxies();
+  bool applied = false;
+
+  // One connection failing must not hide that another was set, or Dart would
+  // never undo this start.
+  ForEachConnection([&](LPTSTR connection)
+  {
+    const std::wstring name =
+        connection == nullptr ? std::wstring() : std::wstring(connection);
+    if (saved.find(name) == saved.end())
+    {
+      ConnectionProxySettings settings;
+      // A connection whose settings cannot be read is left untouched: writing
+      // to it would leave nothing to restore when the proxy is turned off.
+      if (!QueryConnectionProxy(connection, settings))
+      {
+        return true;
+      }
+      if (HasForeignProxy(settings, port))
+      {
+        foreign_proxy_saved = true;
+      }
+      saved.emplace(name, std::move(settings));
+    }
+    const bool connectionApplied = SetOptionsForConnection(list, connection);
+    applied = applied || connectionApplied;
+    return connectionApplied;
   });
+  return applied;
 }
 
 bool NotifySettingsChanged()
@@ -163,26 +320,31 @@ bool startProxy(const int port, const flutter::EncodableList& bypassDomain)
   options[2].dwOption = INTERNET_PER_CONN_PROXY_BYPASS;
   options[2].Value.pszValue = bypassList.data();
 
-  const bool optionsApplied = ApplyOptionsToConnections(list);
-  const bool settingsNotified = NotifySettingsChanged();
-  return optionsApplied && settingsNotified;
+  const bool optionsApplied = ApplyProxyOptions(list, port);
+  NotifySettingsChanged();
+  return optionsApplied;
 }
 
 bool stopProxy()
 {
-  std::vector<INTERNET_PER_CONN_OPTION> options(1);
+  auto& saved = SavedProxies();
+  if (saved.empty())
+  {
+    // Nothing of ours to undo: leave a proxy set by someone else in place.
+    return true;
+  }
 
-  INTERNET_PER_CONN_OPTION_LIST list = {};
-  list.dwSize = sizeof(list);
-  list.dwOptionCount = 1;
-  list.pOptions = options.data();
-
-  options[0].dwOption = INTERNET_PER_CONN_FLAGS;
-  options[0].Value.dwValue = PROXY_TYPE_DIRECT;
-
-  const bool optionsApplied = ApplyOptionsToConnections(list);
-  const bool settingsNotified = NotifySettingsChanged();
-  return optionsApplied && settingsNotified;
+  bool restored = true;
+  for (const auto& [connection, settings] : saved)
+  {
+    restored = RestoreConnectionProxy(connection, settings) && restored;
+  }
+  NotifySettingsChanged();
+  if (restored)
+  {
+    saved.clear();
+  }
+  return restored;
 }
 
 std::optional<int> ProxyPort(const std::wstring& server)
@@ -278,8 +440,10 @@ bool IsPortReleased(int port)
 
 bool ClearStaleProxyForConnection(
     LPTSTR connection,
-    std::map<int, bool>& releasedPorts)
+    std::map<int, bool>& releasedPorts,
+    bool& cleared)
 {
+  cleared = false;
   std::vector<INTERNET_PER_CONN_OPTION> options(2);
   options[0].dwOption = INTERNET_PER_CONN_FLAGS;
   options[1].dwOption = INTERNET_PER_CONN_PROXY_SERVER;
@@ -295,6 +459,7 @@ bool ClearStaleProxyForConnection(
           nullptr, INTERNET_OPTION_PER_CONNECTION_OPTION, &list, &size) ==
       FALSE)
   {
+    FreeQueriedValue(options[1]);
     return false;
   }
   const DWORD flags = options[0].Value.dwValue;
@@ -324,7 +489,20 @@ bool ClearStaleProxyForConnection(
   option.Value.dwValue = (flags & ~PROXY_TYPE_PROXY) | PROXY_TYPE_DIRECT;
   list.dwOptionCount = 1;
   list.pOptions = &option;
-  return SetOptionsForConnection(list, connection);
+  cleared = SetOptionsForConnection(list, connection);
+  return cleared;
+}
+
+flutter::EncodableMap TakeProxyNotices()
+{
+  flutter::EncodableMap notices;
+  notices[flutter::EncodableValue("staleProxyCleared")] =
+      flutter::EncodableValue(stale_proxy_cleared);
+  notices[flutter::EncodableValue("foreignProxySaved")] =
+      flutter::EncodableValue(foreign_proxy_saved);
+  stale_proxy_cleared = false;
+  foreign_proxy_saved = false;
+  return notices;
 }
 
 }  // namespace
@@ -335,13 +513,22 @@ namespace proxy
   bool ClearStaleProxy()
   {
     std::map<int, bool> releasedPorts;
-    const bool cleared = ForEachConnection(
-        [&releasedPorts](LPTSTR connection)
+    bool clearedAny = false;
+    const bool result = ForEachConnection(
+        [&releasedPorts, &clearedAny](LPTSTR connection)
         {
-          return ClearStaleProxyForConnection(connection, releasedPorts);
+          bool cleared = false;
+          const bool connectionResult = ClearStaleProxyForConnection(
+              connection, releasedPorts, cleared);
+          clearedAny = clearedAny || cleared;
+          return connectionResult;
         });
-    const bool settingsNotified = NotifySettingsChanged();
-    return cleared && settingsNotified;
+    if (!clearedAny)
+    {
+      return result;
+    }
+    stale_proxy_cleared = true;
+    return result && NotifySettingsChanged();
   }
 
   // static
@@ -408,6 +595,10 @@ namespace proxy
       const bool stopped = stopProxy();
       proxy_applied_ = proxy_applied_ && !stopped;
       result->Success(stopped);
+    }
+    else if (method_call.method_name() == "TakeNotices")
+    {
+      result->Success(flutter::EncodableValue(TakeProxyNotices()));
     }
     else if (method_call.method_name() == "StartProxy")
     {

@@ -29,6 +29,11 @@ class _FakeProxy implements Proxy {
 
   @override
   Future<bool> stopProxy() => _call('stop');
+
+  @override
+  Future<ProxyNotices> takeNotices() async {
+    return (staleProxyCleared: false, foreignProxySaved: false);
+  }
 }
 
 ProxyState _state({required bool isStart}) {
@@ -71,7 +76,7 @@ void main() {
     expect(proxy.calls, ['start 7890', 'stop']);
   });
 
-  test('a failing call does not stall the queue', () async {
+  test('a thrown start is not undone by a later stop', () async {
     final proxy = _FakeProxy();
     final queue = SystemProxyQueue(proxy);
     proxy.failure = StateError('channel gone');
@@ -79,7 +84,18 @@ void main() {
     await queue.apply(_state(isStart: true));
     await queue.apply(_state(isStart: false));
 
-    expect(proxy.calls, ['start 7890', 'stop']);
+    expect(proxy.calls, ['start 7890']);
+  });
+
+  test('does not mark a rejected start as applied', () async {
+    final proxy = _FakeProxy();
+    final queue = SystemProxyQueue(proxy);
+    proxy.held = Future.value(false);
+
+    await queue.apply(_state(isStart: true));
+    await queue.apply(_state(isStart: false));
+
+    expect(proxy.calls, ['start 7890']);
   });
 
   test('leaves a proxy it never set alone', () async {

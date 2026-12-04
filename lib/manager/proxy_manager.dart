@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/proxy.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +18,10 @@ class _ProxyManagerState extends ConsumerState<ProxyManager> {
   @override
   void initState() {
     super.initState();
+    final queue = systemProxyQueue;
+    if (queue != null) {
+      unawaited(queue.reportNotices());
+    }
     ref.listenManual(proxyStateProvider, (prev, next) {
       if (prev != next) {
         systemProxyQueue?.apply(next);

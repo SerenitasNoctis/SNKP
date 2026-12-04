@@ -1985,6 +1985,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "system": MessageLookupByLibrary.simpleMessage("System"),
     "systemApp": MessageLookupByLibrary.simpleMessage("System apps"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("System proxy"),
+    "systemProxyWinInetDesc": MessageLookupByLibrary.simpleMessage(
+      "The system proxy covers apps that use WinINET; enable TUN to capture every app.",
+    ),
     "tab": MessageLookupByLibrary.simpleMessage("Tab"),
     "tabAnimation": MessageLookupByLibrary.simpleMessage("Tab animation"),
     "tapIconToRetry": MessageLookupByLibrary.simpleMessage(

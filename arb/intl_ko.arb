@@ -131,6 +131,7 @@
   "show": "표시",
   "exit": "종료",
   "systemProxy": "시스템 프록시",
+  "systemProxyWinInetDesc": "The system proxy covers apps that use WinINET; enable TUN to capture every app.",
   "safeMode": "안전 모드",
   "safeModeAppTitle": "{appName} (안전 모드)",
   "project": "프로젝트",
