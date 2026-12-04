@@ -8,9 +8,9 @@
 
 [English](README.md) · **简体中文**
 
-[![Release](https://img.shields.io/github/v/release/FokySN1K/SNKP?style=flat-square&label=release)](https://github.com/FokySN1K/SNKP/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/FokySN1K/SNKP/total?style=flat-square&logo=github)](https://github.com/FokySN1K/SNKP/releases)
-[![License](https://img.shields.io/github/license/FokySN1K/SNKP?style=flat-square)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/SerenitasNoctis/SNKP?style=flat-square&label=release)](https://github.com/SerenitasNoctis/SNKP/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/SerenitasNoctis/SNKP/total?style=flat-square&logo=github)](https://github.com/SerenitasNoctis/SNKP/releases)
+[![License](https://img.shields.io/github/license/SerenitasNoctis/SNKP?style=flat-square)](LICENSE)
 
 [下载](#下载) · [更新日志](CHANGELOG.md) · [从源码构建](#从源码构建)
 
@@ -36,7 +36,7 @@
 
 ## 下载
 
-从 [GitHub Releases](https://github.com/FokySN1K/SNKP/releases/latest) 获取最新版本，
+从 [GitHub Releases](https://github.com/SerenitasNoctis/SNKP/releases/latest) 获取最新版本，
 下方表格说明了每种设备该选哪个安装包。
 
 | 平台 | 安装包 | 说明 |
@@ -47,7 +47,7 @@
 | Linux | `.deb`、`.rpm` 和 AppImage，分 x64 与 ARM64 | 托盘依赖见下方说明。 |
 
 <p>
-  <a href="https://github.com/FokySN1K/SNKP/releases/latest"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
+  <a href="https://github.com/SerenitasNoctis/SNKP/releases/latest"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
 </p>
 
 **Linux 托盘图标**
@@ -92,7 +92,7 @@ adb shell am start -a com.follow.clash.action.TOGGLE
 以及通过 rustup 安装的 [Rust](https://rustup.rs/)。桌面端需要在对应系统上构建，Android 在任意系统上都能构建。
 
 ```bash
-git clone --recursive https://github.com/FokySN1K/SNKP.git
+git clone --recursive https://github.com/SerenitasNoctis/SNKP.git
 cd SNKP
 flutter pub get
 dart setup.dart android   # 或 windows、macos、linux
@@ -112,12 +112,12 @@ dart setup.dart android   # 或 windows、macos、linux
 ## 支持
 
 给仓库点一个 Star 是支持项目最简单的方式。Bug 与功能建议请提交到
-[GitHub Issues](https://github.com/FokySN1K/SNKP/issues)。
+[GitHub Issues](https://github.com/SerenitasNoctis/SNKP/issues)。
 
-<a href="https://star-history.com/#FokySN1K/SNKP&Date">
+<a href="https://star-history.com/#SerenitasNoctis/SNKP&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=FokySN1K/SNKP&type=Date&theme=dark">
-    <img alt="Star history" src="https://api.star-history.com/svg?repos=FokySN1K/SNKP&type=Date" width="640">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=SerenitasNoctis/SNKP&type=Date&theme=dark">
+    <img alt="Star history" src="https://api.star-history.com/svg?repos=SerenitasNoctis/SNKP&type=Date" width="640">
   </picture>
 </a>
 

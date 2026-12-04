@@ -96,8 +96,8 @@ class AboutView extends ConsumerWidget {
               _buildLinkItem(
                 glyph: AppGlyphs.cpu,
                 title: appLocalizations.core,
-                url: 'https://github.com/FokySN1K/mihomo',
-                label: 'github.com/FokySN1K/mihomo',
+                url: 'https://github.com/SerenitasNoctis/mihomo',
+                label: 'github.com/SerenitasNoctis/mihomo',
               ),
             ],
           ),

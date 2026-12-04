@@ -8,9 +8,9 @@ A multi-platform proxy client based on ClashMeta. Simple to use, open source and
 
 **English** · [简体中文](README_zh_CN.md)
 
-[![Release](https://img.shields.io/github/v/release/FokySN1K/SNKP?style=flat-square&label=release)](https://github.com/FokySN1K/SNKP/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/FokySN1K/SNKP/total?style=flat-square&logo=github)](https://github.com/FokySN1K/SNKP/releases)
-[![License](https://img.shields.io/github/license/FokySN1K/SNKP?style=flat-square)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/SerenitasNoctis/SNKP?style=flat-square&label=release)](https://github.com/SerenitasNoctis/SNKP/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/SerenitasNoctis/SNKP/total?style=flat-square&logo=github)](https://github.com/SerenitasNoctis/SNKP/releases)
+[![License](https://img.shields.io/github/license/SerenitasNoctis/SNKP?style=flat-square)](LICENSE)
 
 [Download](#download) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
 
@@ -39,7 +39,7 @@ A multi-platform proxy client based on ClashMeta. Simple to use, open source and
 
 ## Download
 
-Get the latest build from [GitHub Releases](https://github.com/FokySN1K/SNKP/releases/latest); the table
+Get the latest build from [GitHub Releases](https://github.com/SerenitasNoctis/SNKP/releases/latest); the table
 below shows which file fits which device.
 
 | Platform | Packages | Notes |
@@ -50,7 +50,7 @@ below shows which file fits which device.
 | Linux | `.deb`, `.rpm` and AppImage, for x64 and ARM64 | See the tray note below. |
 
 <p>
-  <a href="https://github.com/FokySN1K/SNKP/releases/latest"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
+  <a href="https://github.com/SerenitasNoctis/SNKP/releases/latest"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
 </p>
 
 **Linux tray icon**
@@ -99,7 +99,7 @@ You need [Flutter](https://docs.flutter.dev/get-started/install) 3.47 (release b
 host, except Android, which builds anywhere.
 
 ```bash
-git clone --recursive https://github.com/FokySN1K/SNKP.git
+git clone --recursive https://github.com/SerenitasNoctis/SNKP.git
 cd SNKP
 flutter pub get
 dart setup.dart android   # or windows, macos, linux
@@ -119,12 +119,12 @@ Run `dart setup.dart --help` for the remaining options, such as `--targets` to b
 ## Support
 
 Starring the repository is the easiest way to support the project. Bugs and feature requests go to
-[GitHub Issues](https://github.com/FokySN1K/SNKP/issues).
+[GitHub Issues](https://github.com/SerenitasNoctis/SNKP/issues).
 
-<a href="https://star-history.com/#FokySN1K/SNKP&Date">
+<a href="https://star-history.com/#SerenitasNoctis/SNKP&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=FokySN1K/SNKP&type=Date&theme=dark">
-    <img alt="Star history" src="https://api.star-history.com/svg?repos=FokySN1K/SNKP&type=Date" width="640">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=SerenitasNoctis/SNKP&type=Date&theme=dark">
+    <img alt="Star history" src="https://api.star-history.com/svg?repos=SerenitasNoctis/SNKP&type=Date" width="640">
   </picture>
 </a>
 
