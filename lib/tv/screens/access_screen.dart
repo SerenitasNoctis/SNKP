@@ -306,30 +306,39 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
         ),
       );
     }
-    return ListView.separated(
+    return SingleChildScrollView(
       controller: _listController,
+      // A scroll view over an eager column lays out every row, so focus can
+      // reach the last one and the list scrolls as it moves down.
       padding: const EdgeInsets.only(bottom: tvGap),
-      itemCount: packages.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final package = packages[index];
-        final state = _manualState(package.packageName, accessControl);
-        return TvListRow(
-          glyph: AppGlyphs.appsList,
-          title: package.label,
-          subtitle: package.packageName,
-          value: switch (state) {
-            true => appLocalizations.enabled,
-            false => appLocalizations.disabled,
-            null => '—',
-          },
-          valueColor: state == true
-              ? context.colorScheme.primary
-              : context.colorScheme.onSurfaceVariant,
-          showChevron: false,
-          onPressed: () => _cycleManual(package.packageName),
-        );
-      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var index = 0; index < packages.length; index++) ...[
+            if (index > 0) const SizedBox(height: 12),
+            TvListRow(
+              glyph: AppGlyphs.appsList,
+              title: packages[index].label,
+              subtitle: packages[index].packageName,
+              value: switch (_manualState(
+                packages[index].packageName,
+                accessControl,
+              )) {
+                true => appLocalizations.enabled,
+                false => appLocalizations.disabled,
+                null => '—',
+              },
+              valueColor:
+                  _manualState(packages[index].packageName, accessControl) ==
+                      true
+                  ? context.colorScheme.primary
+                  : context.colorScheme.onSurfaceVariant,
+              showChevron: false,
+              onPressed: () => _cycleManual(packages[index].packageName),
+            ),
+          ],
+        ],
+      ),
     );
   }
 

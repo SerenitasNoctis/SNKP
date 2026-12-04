@@ -48,21 +48,26 @@ class _LanguageScreenState extends ConsumerState<LanguageScreen> {
       title: appLocalizations.language,
       child: TvFocusScope(
         focusNode: _targetFocus,
-        child: ListView.separated(
+        child: SingleChildScrollView(
+          // A scroll view over an eager column lays out every row, so focus can
+          // reach the last one and the list scrolls as it moves down.
           padding: const EdgeInsets.only(bottom: tvGap),
-          itemCount: options.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (context, index) {
-            final option = options[index];
-            return TvListRow(
-              glyph: AppGlyphs.language,
-              title: option?.label ?? appLocalizations.defaultText,
-              selected: option == current,
-              showChevron: false,
-              focusNode: option == target ? _targetFocus : null,
-              onPressed: () => _select(option),
-            );
-          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var index = 0; index < options.length; index++) ...[
+                if (index > 0) const SizedBox(height: 12),
+                TvListRow(
+                  glyph: AppGlyphs.language,
+                  title: options[index]?.label ?? appLocalizations.defaultText,
+                  selected: options[index] == current,
+                  showChevron: false,
+                  focusNode: options[index] == target ? _targetFocus : null,
+                  onPressed: () => _select(options[index]),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
