@@ -11,7 +11,6 @@
 [![Release](https://img.shields.io/github/v/release/FokySN1K/SNKP?style=flat-square&label=release)](https://github.com/FokySN1K/SNKP/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/FokySN1K/SNKP/total?style=flat-square&logo=github)](https://github.com/FokySN1K/SNKP/releases)
 [![License](https://img.shields.io/github/license/FokySN1K/SNKP?style=flat-square)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-channel-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/FlClash)
 
 [下载](#下载) · [更新日志](CHANGELOG.md) · [从源码构建](#从源码构建)
 
@@ -112,8 +111,8 @@ dart setup.dart android   # 或 windows、macos、linux
 
 ## 支持
 
-给仓库点一个 Star 是支持项目最简单的方式。问题讨论和更新通知请关注 [Telegram 频道](https://t.me/FlClash)，
-Bug 与功能建议请提交到 [GitHub Issues](https://github.com/FokySN1K/SNKP/issues)。
+给仓库点一个 Star 是支持项目最简单的方式。Bug 与功能建议请提交到
+[GitHub Issues](https://github.com/FokySN1K/SNKP/issues)。
 
 <a href="https://star-history.com/#FokySN1K/SNKP&Date">
   <picture>
