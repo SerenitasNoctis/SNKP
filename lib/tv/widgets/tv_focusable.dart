@@ -147,7 +147,7 @@ class _TvFocusableState extends State<TvFocusable> {
               (widget.color == Colors.transparent
                   ? tokens.focusedSurfaceColor
                   : Color.alphaBlend(
-                      tokens.focusRingColor.withValues(alpha: 0.10),
+                      tokens.focusRingColor.withValues(alpha: 0.12),
                       baseColor,
                     )))
         : baseColor;
@@ -162,16 +162,6 @@ class _TvFocusableState extends State<TvFocusable> {
             color: widget.ringColor,
           )
         : BorderSide.none;
-    final shadows = _focused && _isInteractive
-        ? [
-            BoxShadow(
-              color: (widget.ringColor ?? tokens.focusGlowColor)
-                  .withValues(alpha: 0.30),
-              blurRadius: 16,
-              spreadRadius: 1,
-            ),
-          ]
-        : null;
 
     final Widget body = SizedBox(
       width: widget.width,
@@ -186,6 +176,12 @@ class _TvFocusableState extends State<TvFocusable> {
         ),
       ),
     );
+
+    final decoration = ShapeDecoration(
+      color: background,
+      shape: widget.shape.copyWith(side: side),
+    );
+    final duration = context.motionDuration(const Duration(milliseconds: 120));
 
     return Semantics(
       button: widget.onPressed != null,
@@ -210,19 +206,17 @@ class _TvFocusableState extends State<TvFocusable> {
           behavior: HitTestBehavior.opaque,
           onTap: _isInteractive ? widget.onPressed : null,
           onLongPress: _isInteractive ? widget.onLongPress : null,
-          child: AnimatedScale(
-            scale: _focused ? widget.focusScale : 1.0,
-            duration: context.motionDuration(midDuration),
-            curve: Curves.easeOutCubic,
-            child: AnimatedContainer(
-              duration: context.motionDuration(midDuration),
-              curve: Curves.easeOutCubic,
-              decoration: ShapeDecoration(
-                color: background,
-                shape: widget.shape.copyWith(side: side),
-                shadows: shadows,
-              ),
-              child: body,
+          child: RepaintBoundary(
+            child: Transform.scale(
+              scale: _focused ? widget.focusScale : 1.0,
+              child: duration == Duration.zero
+                  ? DecoratedBox(decoration: decoration, child: body)
+                  : AnimatedContainer(
+                      duration: duration,
+                      curve: Curves.easeOutCubic,
+                      decoration: decoration,
+                      child: body,
+                    ),
             ),
           ),
         ),
