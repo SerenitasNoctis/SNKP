@@ -118,6 +118,13 @@ void main() {
     );
   });
 
+  test('a system resume is forwarded as an event', () async {
+    final event = Tray.instance.events.first;
+    await _emit('onSystemResumed', null);
+
+    expect(await event, isA<TraySystemResumed>());
+  });
+
   test('menu selection dispatches only for known integer ids', () async {
     var selected = 0;
     await Tray.instance.show(

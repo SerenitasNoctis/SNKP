@@ -348,10 +348,18 @@ std::optional<LRESULT> TrayPlugin::HandleWindowProc(HWND window,
     return 0;
   }
 
+  // Modern Standby can resume without a suspend message, and the two resume
+  // codes may both arrive for one wake; Dart coalesces them.
+  const bool system_resumed =
+      message == WM_POWERBROADCAST && (wparam == PBT_APMRESUMEAUTOMATIC ||
+                                        wparam == PBT_APMRESUMESUSPEND);
+  if (system_resumed) {
+    SendEvent("onSystemResumed", flutter::EncodableValue());
+  }
+
   const bool should_restore =
       (taskbar_created_message_ != 0 && message == taskbar_created_message_) ||
-      (message == WM_POWERBROADCAST && (wparam == PBT_APMRESUMEAUTOMATIC ||
-                                        wparam == PBT_APMRESUMESUSPEND));
+      system_resumed;
   if (should_restore && icon_requested_) {
     RestoreIcon();
   }

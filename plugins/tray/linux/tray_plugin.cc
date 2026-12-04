@@ -1,6 +1,7 @@
 #include "include/tray/tray_plugin.h"
 
 #include <flutter_linux/flutter_linux.h>
+#include <gio/gio.h>
 #include <gtk/gtk.h>
 
 #ifdef HAVE_AYATANA
@@ -19,6 +20,8 @@ struct _TrayPlugin {
   FlMethodChannel* channel;
   AppIndicator* indicator;
   GtkWidget* menu;
+  GDBusConnection* logind;
+  guint sleep_subscription;
 };
 
 G_DEFINE_TYPE(TrayPlugin, tray_plugin, g_object_get_type())
@@ -215,6 +218,45 @@ static FlMethodResponse* handle_hide(TrayPlugin* self) {
   return respond(true);
 }
 
+static void on_prepare_for_sleep(GDBusConnection* connection,
+                                 const gchar* sender_name,
+                                 const gchar* object_path,
+                                 const gchar* interface_name,
+                                 const gchar* signal_name,
+                                 GVariant* parameters,
+                                 gpointer user_data) {
+  TrayPlugin* self = TRAY_PLUGIN(user_data);
+  if (self->channel == nullptr || parameters == nullptr ||
+      !g_variant_is_of_type(parameters, G_VARIANT_TYPE("(b)"))) {
+    return;
+  }
+  gboolean sleeping = TRUE;
+  g_variant_get(parameters, "(b)", &sleeping);
+  if (sleeping) {
+    return;
+  }
+  fl_method_channel_invoke_method(self->channel, "onSystemResumed", nullptr,
+                                  nullptr, nullptr, nullptr);
+}
+
+// logind's PrepareForSleep(false) is the portable wake edge on systems with
+// systemd; without it the tray simply has no resume source.
+static void subscribe_wake(TrayPlugin* self) {
+  GError* error = nullptr;
+  self->logind = g_bus_get_sync(G_BUS_TYPE_SYSTEM, nullptr, &error);
+  if (self->logind == nullptr) {
+    if (error != nullptr) {
+      g_warning("tray: unable to watch logind for resume: %s", error->message);
+      g_error_free(error);
+    }
+    return;
+  }
+  self->sleep_subscription = g_dbus_connection_signal_subscribe(
+      self->logind, nullptr, "org.freedesktop.login1.Manager",
+      "PrepareForSleep", "/org/freedesktop/login1", nullptr,
+      G_DBUS_SIGNAL_FLAGS_NONE, on_prepare_for_sleep, self, nullptr);
+}
+
 static void tray_plugin_handle_method_call(TrayPlugin* self,
                                            FlMethodCall* method_call) {
   g_autoptr(FlMethodResponse) response = nullptr;
@@ -238,6 +280,13 @@ static void tray_plugin_handle_method_call(TrayPlugin* self,
 static void tray_plugin_dispose(GObject* object) {
   TrayPlugin* self = TRAY_PLUGIN(object);
 
+  if (self->sleep_subscription != 0 && self->logind != nullptr) {
+    g_dbus_connection_signal_unsubscribe(self->logind,
+                                         self->sleep_subscription);
+    self->sleep_subscription = 0;
+  }
+  g_clear_object(&self->logind);
+
   release_tray(self);
   g_clear_object(&self->channel);
 
@@ -256,6 +305,8 @@ static void tray_plugin_init(TrayPlugin* self) {
   self->channel = nullptr;
   self->indicator = nullptr;
   self->menu = nullptr;
+  self->logind = nullptr;
+  self->sleep_subscription = 0;
 }
 
 static void method_call_cb(FlMethodChannel* channel,
@@ -280,6 +331,7 @@ void tray_plugin_register_with_registrar(FlPluginRegistrar* registrar) {
       plugin->channel, method_call_cb, g_object_ref(plugin), g_object_unref);
 
   active_plugin = plugin;
+  subscribe_wake(plugin);
 
   g_object_unref(plugin);
 }

@@ -20,6 +20,7 @@ const String _methodOpenMenu = 'openMenu';
 const String _eventIconActivated = 'onIconActivated';
 const String _eventMenuRequested = 'onMenuRequested';
 const String _eventMenuItemSelected = 'onMenuItemSelected';
+const String _eventSystemResumed = 'onSystemResumed';
 
 final class Tray {
   Tray._() {
@@ -150,6 +151,8 @@ final class Tray {
         _events.add(const TrayIconActivated());
       case _eventMenuRequested:
         _events.add(const TrayMenuRequested());
+      case _eventSystemResumed:
+        _events.add(const TraySystemResumed());
       case _eventMenuItemSelected:
         final arguments = call.arguments;
         if (arguments is! Map) {

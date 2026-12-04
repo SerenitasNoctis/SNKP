@@ -11,6 +11,23 @@ public class TrayPlugin: NSObject, FlutterPlugin {
         let instance = TrayPlugin()
         instance.channel = channel
         registrar.addMethodCallDelegate(instance, channel: channel)
+        // NSWorkspace posts this on the main thread after the display and
+        // network stack are back; a status item may still need its host to
+        // re-check the Core once the machine has woken up.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            instance,
+            selector: #selector(TrayPlugin.systemDidWake(_:)),
+            name: NSWorkspace.didWakeNotification,
+            object: nil
+        )
+    }
+
+    deinit {
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
+    }
+
+    @objc private func systemDidWake(_ notification: Notification) {
+        channel.invokeMethod("onSystemResumed", arguments: nil)
     }
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
