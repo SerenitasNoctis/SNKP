@@ -1,8 +1,8 @@
 display_name: SNKP
-package_name: FlClash
+package_name: SNKP
 maintainer:
-  name: chen08209
-  email: chen08209@gmail.com
+  name: SerenitasNoctis
+  email: 364570196+SerenitasNoctis@users.noreply.github.com
 
 priority: optional
 section: x11
