@@ -2,7 +2,7 @@ import 'package:fl_clash/ui/ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Semantic tokens for the TV experience derived from the active [ColorScheme].
-/// Works in both light and dark themes without hardcoding a single dark palette.
+/// Works in both light and dark themes with guaranteed contrast and subtle depth.
 class TvThemeTokens {
   const TvThemeTokens._({
     required this.colorScheme,
@@ -10,12 +10,13 @@ class TvThemeTokens {
     required this.pageBackground,
     required this.chromeBackground,
     required this.cardBackground,
+    required this.cardHighlight,
+    required this.cardBorder,
     required this.blockBackground,
     required this.insetBackground,
     required this.floatingBackground,
     required this.dividerColor,
     required this.focusRingColor,
-    required this.focusGlowColor,
     required this.focusedSurfaceColor,
     required this.disabledForeground,
     required this.disabledSurface,
@@ -29,23 +30,33 @@ class TvThemeTokens {
     final block = SurfaceLevel.block.colorOf(colorScheme);
     final inset = SurfaceLevel.inset.colorOf(colorScheme);
     final floating = SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme);
+    final cardHighlight = isDark
+        ? Color.alphaBlend(Colors.white.withValues(alpha: 0.035), card)
+        : Color.alphaBlend(colorScheme.primary.withValues(alpha: 0.025), card);
+    final cardBorder = isDark
+        ? Colors.white.withValues(alpha: 0.09)
+        : Colors.black.withValues(alpha: 0.08);
+    final dividerColor = colorScheme.onSurface.withValues(
+      alpha: isDark ? 0.11 : 0.09,
+    );
     return TvThemeTokens._(
       colorScheme: colorScheme,
       isDark: isDark,
       pageBackground: page,
       chromeBackground: colorScheme.chromeSurface,
       cardBackground: card,
+      cardHighlight: cardHighlight,
+      cardBorder: cardBorder,
       blockBackground: block,
       insetBackground: inset,
       floatingBackground: floating,
-      dividerColor: colorScheme.onSurface.withValues(alpha: isDark ? 0.14 : 0.12),
+      dividerColor: dividerColor,
       focusRingColor: colorScheme.primary,
-      focusGlowColor: colorScheme.primary.withValues(alpha: isDark ? 0.28 : 0.20),
       focusedSurfaceColor: Color.alphaBlend(
-        colorScheme.primary.withValues(alpha: isDark ? 0.14 : 0.08),
+        colorScheme.primary.withValues(alpha: isDark ? 0.16 : 0.10),
         block,
       ),
-      disabledForeground: colorScheme.onSurface.withValues(alpha: 0.38),
+      disabledForeground: colorScheme.onSurface.withValues(alpha: 0.42),
       disabledSurface: colorScheme.onSurface.withValues(alpha: 0.06),
     );
   }
@@ -55,12 +66,13 @@ class TvThemeTokens {
   final Color pageBackground;
   final Color chromeBackground;
   final Color cardBackground;
+  final Color cardHighlight;
+  final Color cardBorder;
   final Color blockBackground;
   final Color insetBackground;
   final Color floatingBackground;
   final Color dividerColor;
   final Color focusRingColor;
-  final Color focusGlowColor;
   final Color focusedSurfaceColor;
   final Color disabledForeground;
   final Color disabledSurface;
@@ -79,16 +91,20 @@ class TvThemeTokens {
 abstract final class TvTypography {
   static TextStyle heroStatus(BuildContext context, {bool compact = false}) =>
       (compact ? AppTextStyle.title1 : AppTextStyle.display)
-          .of(context, emphasized: true);
+          .of(context, emphasized: true)
+          .copyWith(letterSpacing: -0.4);
 
   static TextStyle pageTitle(BuildContext context, {bool compact = false}) =>
       (compact ? AppTextStyle.title1 : AppTextStyle.largeTitle)
-          .of(context, emphasized: true);
+          .of(context, emphasized: true)
+          .copyWith(letterSpacing: -0.3);
 
-  static TextStyle sectionTitle(BuildContext context) =>
-      AppTextStyle.title3.of(context, emphasized: true).copyWith(
-            color: context.colorScheme.onSurfaceVariant,
-          );
+  static TextStyle sectionTitle(BuildContext context) => AppTextStyle.callout
+      .of(context, emphasized: true)
+      .copyWith(
+        color: context.colorScheme.onSurfaceVariant,
+        letterSpacing: 0.3,
+      );
 
   static TextStyle cardTitle(BuildContext context, {bool compact = false}) =>
       (compact ? AppTextStyle.title3 : AppTextStyle.title2)

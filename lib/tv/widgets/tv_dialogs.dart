@@ -106,7 +106,7 @@ class _TvModalDialogState extends State<_TvModalDialog> {
             decoration: ShapeDecoration(
               color: tokens.floatingBackground,
               shape: AppShape.xxl.copyWith(
-                side: BorderSide(color: tokens.dividerColor, width: 1.5),
+                side: BorderSide(color: tokens.cardBorder, width: 1.5),
               ),
             ),
             child: SurfaceScope(
@@ -279,7 +279,7 @@ class _TvMenuDialogState extends State<_TvMenuDialog> {
             decoration: ShapeDecoration(
               color: tokens.floatingBackground,
               shape: AppShape.xxl.copyWith(
-                side: BorderSide(color: tokens.dividerColor, width: 1.5),
+                side: BorderSide(color: tokens.cardBorder, width: 1.5),
               ),
             ),
             child: SurfaceScope(

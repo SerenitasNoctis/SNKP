@@ -54,7 +54,7 @@ class TvButton extends StatelessWidget {
     final resolvedSize = size ?? (circular ? metrics.headerHeight : metrics.vpnButtonSize);
     final resolvedHeight = height ?? metrics.compactRowHeight;
 
-    final background = color ?? (filled ? colorScheme.primary : null);
+    final background = color ?? (filled ? colorScheme.primary : tokens.cardBackground);
     final foreground = !interactive && !loading
         ? tokens.disabledForeground
         : (foregroundColor ??
